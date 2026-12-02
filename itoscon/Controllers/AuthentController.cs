@@ -16,7 +16,6 @@ public class AuthentController(AppDbContext db, IStaticText t) : Controller
 {
     private readonly PasswordHasher<Contact> _hasher = new();
 
-    // GET: /Authent/Login
     [AllowAnonymous]
     [HttpGet]
     public IActionResult Login(string? returnUrl = null)

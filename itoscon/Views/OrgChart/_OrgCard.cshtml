@@ -1,0 +1,34 @@
+﻿@model itoscon.Models.OrgNode
+@inject itoscon.Services.IStaticText T
+@{
+    var initials = string.Concat(
+        Model.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2)
+            .Select(p => char.ToUpperInvariant(p[0])));
+}
+<div class="org-card">
+    @if (Model.Children.Count > 0)
+    {
+        <span class="org-chev">&#9656;</span>
+    }
+    else
+    {
+        <span class="org-chev-spacer"></span>
+    }
+    <span class="org-avatar">@initials</span>
+    <span class="d-flex flex-column lh-sm">
+        <a asp-controller="Contacts" asp-action="Details" asp-route-id="@Model.Id"
+           class="fw-semibold text-decoration-none text-body">@Model.Name</a>
+        @if (Model.RoleName is not null)
+        {
+            <small class="text-muted">@Model.RoleName</small>
+        }
+    </span>
+    @if (Model.Children.Count > 0)
+    {
+        <span class="badge rounded-pill text-bg-light border ms-1"
+              title="@string.Format(T["reports.org.badgeTitle"], Model.Children.Count, Model.TotalCount)">
+            @Model.Children.Count / @Model.TotalCount
+        </span>
+    }
+</div>

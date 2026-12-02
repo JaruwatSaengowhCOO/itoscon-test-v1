@@ -1,0 +1,21 @@
+﻿@model itoscon.Models.OrgNode
+<li class="org-node" data-name="@Model.Name.ToLowerInvariant()">
+    @if (Model.Children.Count > 0)
+    {
+        <details open>
+            <summary>
+                <partial name="_OrgCard" model="Model" />
+            </summary>
+            <ul class="org-children">
+                @foreach (var child in Model.Children)
+                {
+                    <partial name="_OrgNode" model="child" />
+                }
+            </ul>
+        </details>
+    }
+    else
+    {
+        <partial name="_OrgCard" model="Model" />
+    }
+</li>

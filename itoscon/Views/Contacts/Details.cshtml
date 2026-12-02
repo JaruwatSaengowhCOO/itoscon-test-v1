@@ -1,0 +1,108 @@
+﻿@model itoscon.Models.ContactDetailsViewModel
+@inject itoscon.Services.IStaticText T
+@{
+    ViewData["Title"] = T["contacts.details"];
+    var c = Model.Contact;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">@T["contacts.details"]</h1>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-warning">@T["btn.edit"]</a>
+        <a asp-action="Index" class="btn btn-secondary">@T["btn.back"]</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- ข้อมูลส่วนตัว -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h5 mb-3">@T["contacts.personalInfo"]</h2>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">@T["field.fullName"]</dt>
+                    <dd class="col-sm-8 fw-semibold">@c.FullName</dd>
+
+                    <dt class="col-sm-4">@T["field.phone"]</dt>
+                    <dd class="col-sm-8">@c.Phone</dd>
+
+                    <dt class="col-sm-4">@T["field.email"]</dt>
+                    <dd class="col-sm-8"><a href="mailto:@c.Email">@c.Email</a></dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <!-- ข้อมูลการทำงาน -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h5 mb-3">@T["contacts.workInfo"]</h2>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">@T["field.division"] / @T["field.department"] / @T["field.team"]</dt>
+                    <dd class="col-sm-8">@(c.TeamPath ?? "-")</dd>
+
+                    <dt class="col-sm-4">@T["field.role"]</dt>
+                    <dd class="col-sm-8">@(c.RoleName ?? "-")</dd>
+
+                    <dt class="col-sm-4">@T["field.subRole"]</dt>
+                    <dd class="col-sm-8">@(c.SubRoleName ?? "-")</dd>
+
+                    <dt class="col-sm-4">@T["field.manager"]</dt>
+                    <dd class="col-sm-8">
+                        @if (c.ManagerId is int managerId && c.ManagerName is not null)
+                        {
+                            <a asp-action="Details" asp-route-id="@managerId">@c.ManagerName</a>
+                        }
+                        else
+                        {
+                            <span>-</span>
+                        }
+                    </dd>
+
+                    <dt class="col-sm-4">@T["field.salary"]</dt>
+                    <dd class="col-sm-8">@(c.Salary.HasValue ? c.Salary.Value.ToString("N2") : "-")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <!-- ลูกน้องตรง -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="h5 mb-3">@T["contacts.subordinates"] (@Model.Subordinates.Count)</h2>
+                @if (Model.Subordinates.Count == 0)
+                {
+                    <p class="text-muted mb-0">@T["contacts.noSubordinates"]</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>@T["field.fullName"]</th>
+                                    <th>@T["field.role"]</th>
+                                    <th class="text-end">@T["table.actions"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var s in Model.Subordinates)
+                                {
+                                    <tr>
+                                        <td>@s.FullName</td>
+                                        <td>@(s.RoleName ?? "-")</td>
+                                        <td class="text-end">
+                                            <a asp-action="Details" asp-route-id="@s.Id" class="btn btn-sm btn-outline-primary">@T["btn.details"]</a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

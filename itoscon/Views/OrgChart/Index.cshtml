@@ -1,0 +1,239 @@
+﻿@model itoscon.Models.OrgChartViewModel
+@inject itoscon.Services.IStaticText T
+@{
+    ViewData["Title"] = T["reports.org.title"];
+    var shownCount = Model.Roots.Sum(r => r.TotalCount);
+    var focus = Model.SelectedId is not null && Model.Roots.Count == 1 ? Model.Roots[0] : null;
+}
+
+<style>
+    #orgTree ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .org-children {
+        margin-left: 1.1rem;
+        padding-left: 1rem;
+        border-left: 2px dashed #ced4da;
+    }
+
+    .org-node summary {
+        cursor: pointer;
+        list-style: none;
+    }
+
+        .org-node summary::-webkit-details-marker {
+            display: none;
+        }
+
+    .org-card {
+        display: inline-flex;
+        align-items: center;
+        gap: .6rem;
+        background: #fff;
+        border: 1px solid #dee2e6;
+        border-radius: .6rem;
+        padding: .4rem .75rem;
+        margin: .3rem 0;
+        box-shadow: 0 1px 2px rgba(0,0,0,.05);
+        transition: border-color .15s, box-shadow .15s;
+    }
+
+        .org-card:hover {
+            border-color: #0d6efd;
+            box-shadow: 0 2px 6px rgba(13,110,253,.15);
+        }
+
+    .org-chev {
+        display: inline-block;
+        width: 1rem;
+        color: #6c757d;
+        transition: transform .15s;
+    }
+
+    details[open] > summary .org-chev {
+        transform: rotate(90deg);
+    }
+
+    .org-chev-spacer {
+        display: inline-block;
+        width: 1rem;
+    }
+
+    .org-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #e7f1ff;
+        color: #0a58ca;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: .75rem;
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+
+    .org-hit > .org-card, .org-hit > details > summary > .org-card {
+        box-shadow: 0 0 0 3px #ffe69c;
+    }
+
+    .stat-card .stat-value {
+        font-size: 1.5rem;
+        font-weight: 600;
+    }
+</style>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1">@T["reports.org.title"]</h1>
+        <p class="text-muted small mb-0">@T["reports.org.subtitle"]</p>
+    </div>
+    <span class="badge text-bg-light border fw-normal">
+        @string.Format(T["reports.org.timing"], Model.Method, Model.ElapsedMs)
+    </span>
+</div>
+
+<!-- ตัวเลขสรุป -->
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm stat-card h-100">
+            <div class="card-body">
+                <div class="small text-muted">@T["reports.org.stat.shown"]</div>
+                <div class="stat-value">@shownCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm stat-card h-100">
+            <div class="card-body">
+                <div class="small text-muted">@T["reports.org.stat.roots"]</div>
+                <div class="stat-value">@Model.Roots.Count</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm stat-card h-100">
+            <div class="card-body">
+                <div class="small text-muted">@T["reports.org.stat.direct"]</div>
+                <div class="stat-value">@(focus is null ? "-" : focus.Children.Count.ToString())</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm stat-card h-100">
+            <div class="card-body">
+                <div class="small text-muted">@T["reports.org.stat.total"]</div>
+                <div class="stat-value">@(focus is null ? "-" : focus.TotalCount.ToString())</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ตัวเลือก -->
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-lg-5">
+                <label class="form-label small text-muted mb-1">@T["reports.org.pickPerson"]</label>
+                <select name="rootId" class="form-select">
+                    <option value="">@T["reports.org.all"]</option>
+                    @foreach (var p in Model.People)
+                    {
+                        <option value="@p.Id" selected="@(Model.SelectedId == p.Id)">@p.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <label class="form-label small text-muted mb-1">@T["reports.org.method"]</label>
+                <select name="method" class="form-select">
+                    <option value="tree" selected="@(Model.Method == "tree")">@T["reports.org.methodTree"]</option>
+                    <option value="cte" selected="@(Model.Method == "cte")">@T["reports.org.methodCte"]</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">@T["btn.search"]</button>
+                @if (Model.SelectedId is not null)
+                {
+                    <a asp-action="Index" class="btn btn-link">@T["btn.clear"]</a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ผัง -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="input-group" style="max-width: 320px;">
+                <span class="input-group-text bg-white">&#128269;</span>
+                <input id="orgSearch" type="search" class="form-control" placeholder="@T["reports.org.searchPlaceholder"]" />
+            </div>
+            <div class="btn-group btn-group-sm">
+                <button type="button" id="expandAll" class="btn btn-outline-secondary">@T["reports.org.expandAll"]</button>
+                <button type="button" id="collapseAll" class="btn btn-outline-secondary">@T["reports.org.collapseAll"]</button>
+            </div>
+        </div>
+
+        @if (Model.Roots.Count == 0)
+        {
+            <p class="text-muted mb-0">@T["reports.org.empty"]</p>
+        }
+        else
+        {
+            <ul id="orgTree">
+                @foreach (var root in Model.Roots)
+                {
+                    <partial name="_OrgNode" model="root" />
+                }
+            </ul>
+            <p id="orgNoMatch" class="text-muted mb-0 d-none">@T["reports.org.noMatch"]</p>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const tree = document.getElementById('orgTree');
+            if (!tree) return;
+            const input = document.getElementById('orgSearch');
+            const noMatch = document.getElementById('orgNoMatch');
+            const nodes = Array.from(tree.querySelectorAll('.org-node'));
+
+            // ค้นหา: แสดงเฉพาะคนที่ตรงและสายหัวหน้าของคนนั้น แล้วเปิดกิ่งให้เห็น
+            function applySearch() {
+                const q = input.value.trim().toLowerCase();
+                nodes.forEach(n => { n.classList.remove('org-hit', 'keep', 'd-none'); });
+                if (!q) { noMatch.classList.add('d-none'); return; }
+
+                // ประมวลผลจากลูกไปหาพ่อ (ย้อนลำดับ) เพื่อรู้ว่ากิ่งไหนมีคนตรงอยู่ข้างล่าง
+                Array.from(nodes).reverse().forEach(n => {
+                    const self = n.dataset.name.includes(q);
+                    const childKeep = n.querySelector('.org-node.keep') !== null;
+                    if (self) n.classList.add('org-hit');
+                    if (self || childKeep) n.classList.add('keep');
+                });
+                nodes.forEach(n => {
+                    if (!n.classList.contains('keep')) n.classList.add('d-none');
+                    else {
+                        const d = n.querySelector(':scope > details');
+                        if (d) d.open = true;
+                    }
+                });
+                noMatch.classList.toggle('d-none', nodes.some(n => n.classList.contains('keep')));
+            }
+            input.addEventListener('input', applySearch);
+
+            document.getElementById('expandAll').addEventListener('click', () => {
+                tree.querySelectorAll('details').forEach(d => d.open = true);
+            });
+            document.getElementById('collapseAll').addEventListener('click', () => {
+                tree.querySelectorAll('details').forEach(d => d.open = false);
+            });
+        })();
+    </script>
+}

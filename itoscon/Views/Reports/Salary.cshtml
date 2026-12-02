@@ -1,0 +1,45 @@
+﻿@model List<itoscon.Models.SalaryRow>
+@inject itoscon.Services.IStaticText T
+@{
+    ViewData["Title"] = T["reports.salary.title"];
+}
+
+<h1 class="h3 mb-1">@T["reports.salary.title"]</h1>
+<p class="small text-muted mb-3">@T["reports.salary.note"]</p>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>@T["field.division"]</th>
+                    <th>@T["field.department"]</th>
+                    <th class="text-end">@T["reports.salary.count"]</th>
+                    <th class="text-end">@T["reports.salary.sum"]</th>
+                    <th class="text-end">@T["reports.salary.avg"]</th>
+                    <th class="text-end">@T["reports.salary.min"]</th>
+                    <th class="text-end">@T["reports.salary.max"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">@T["reports.salary.empty"]</td></tr>
+                }
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td>@(r.DivisionName ?? T["reports.salary.unassigned"])</td>
+                        <td>@(r.DepartmentName ?? "-")</td>
+                        <td class="text-end">@r.Count</td>
+                        <td class="text-end">@r.Sum.ToString("N2")</td>
+                        <td class="text-end">@(r.Average?.ToString("N2") ?? "-")</td>
+                        <td class="text-end">@(r.Min?.ToString("N2") ?? "-")</td>
+                        <td class="text-end">@(r.Max?.ToString("N2") ?? "-")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<a asp-controller="Dashboard" asp-action="Index" class="btn btn-secondary mt-3">@T["btn.back"]</a>
