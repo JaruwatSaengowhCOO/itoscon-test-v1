@@ -11,7 +11,8 @@ namespace itoscon.Controllers;
 // (3.5) แก้ข้อมูลทีละหลายแถวด้วยคำสั่งเดียว (ExecuteUpdateAsync / ExecuteDeleteAsync)
 // ไม่โหลด entity เข้ามาในหน่วยความจำ → ไม่ผ่าน ChangeTracker และไม่ผ่าน SaveChanges
 // ดังนั้นสิ่งที่ SaveChanges เคยทำให้ (UpdatedAt, ประวัติเงินเดือน) ต้องทำเองในคำสั่งนั้น
-[Authorize]
+// (4.1) เฉพาะ Admin: จัดการโครงสร้างองค์กร/ตำแหน่ง และงานที่แก้ข้อมูลหลายคนพร้อมกัน
+[Authorize(Policy = Policies.Admin)]
 public class BulkController(AppDbContext db, IStaticText t, ICurrentUser currentUser) : Controller
 {
     private const decimal MaxSalary = 1_000_000_000m; // ตรงกับ [LRange] ของ Contact.Salary

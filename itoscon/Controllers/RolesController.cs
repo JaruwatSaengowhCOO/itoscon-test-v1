@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace itoscon.Controllers;
 
-[Authorize]
+// (4.1) เฉพาะ Admin: จัดการโครงสร้างองค์กร/ตำแหน่ง และงานที่แก้ข้อมูลหลายคนพร้อมกัน
+[Authorize(Policy = Policies.Admin)]
 public class RolesController(AppDbContext db, IStaticText t) : Controller
 {
     // GET: /Roles

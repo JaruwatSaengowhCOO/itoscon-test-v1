@@ -28,7 +28,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     {
         options.LoginPath = "/Authent/Login";
         options.LogoutPath = "/Authent/Logout";
-        options.AccessDeniedPath = "/Authent/Login";
+        // (4.1) login แล้วแต่ไม่มีสิทธิ์ → หน้าแจ้ง 403 (เดิมส่งกลับหน้า Login ซึ่งเด้งไปหน้ารายชื่อ ทำให้งง)
+        options.AccessDeniedPath = "/Authent/AccessDenied";
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
         // (3.3) เตะคนที่ถูกลบออกจากระบบ แม้ cookie ยังไม่หมดอายุ
@@ -41,7 +42,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             ? CookieSecurePolicy.SameAsRequest
             : CookieSecurePolicy.Always;
     });
-builder.Services.AddAuthorization();
+// (4.1) สิทธิ์ Admin: ใช้ [Authorize(Policy = Policies.Admin)] กับหน้าองค์กร การลบ และงานที่กระทบหลายคน
+builder.Services.AddAuthorization(options =>
+    options.AddPolicy(Policies.Admin, policy => policy.RequireAuthenticatedUser().RequireRole(Policies.AdminRole)));
 
 // Rate limit: จำกัดการพยายาม login ไม่เกิน 5 ครั้งต่อ IP ในช่วง 15 นาที
 builder.Services.AddRateLimiter(options =>

@@ -2,8 +2,7 @@
 @inject itoscon.Services.IStaticText T
 @{
     ViewData["Title"] = T["contacts.edit"];
-    ViewData["ShowPassword"] = true;
-    ViewData["PasswordOptional"] = true;
+    // ShowPassword / PasswordOptional / CanSetAdmin ตั้งจาก controller ตามสิทธิ์ของผู้ใช้ (4.1)
 }
 
 <h1 class="h3 mb-3">@T["contacts.edit"]</h1>

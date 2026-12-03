@@ -13,8 +13,9 @@ namespace itoscon.Controllers;
 public class ContactsController(ContactService contacts, IStaticText t) : Controller
 {
     // over-posting: รับเฉพาะช่องที่อยู่ในฟอร์ม
-    private const string CreateBind = "FirstName,LastName,Phone,Email,Password,TeamId,RoleId,SubRoleId,ManagerId,Salary";
-    private const string EditBind = "Id,FirstName,LastName,Phone,Email,Password,TeamId,RoleId,SubRoleId,ManagerId,Salary,RowVersion";
+    // IsAdmin อยู่ใน Bind แต่ controller จะทิ้งค่าที่ส่งมาถ้าคนกดไม่ใช่ Admin (4.1)
+    private const string CreateBind = "FirstName,LastName,Phone,Email,Password,TeamId,RoleId,SubRoleId,ManagerId,Salary,IsAdmin";
+    private const string EditBind = "Id,FirstName,LastName,Phone,Email,Password,TeamId,RoleId,SubRoleId,ManagerId,Salary,RowVersion,IsAdmin";
 
     // GET: /Contacts?search=&divisionId=&departmentId=&teamId=&roleId=&sort=&desc=&pageSize=&page=
     public async Task<IActionResult> Index([FromQuery] ContactListViewModel vm)
@@ -44,6 +45,7 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
     public async Task<IActionResult> Create()
     {
         ViewData["ShowPassword"] = true;
+        ViewData["CanSetAdmin"] = User.IsAdmin();
         await LoadLookupsAsync(null, null);
         return View(new Contact());
     }
@@ -54,7 +56,9 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
     public async Task<IActionResult> Create([Bind(CreateBind)] Contact contact)
     {
         ViewData["ShowPassword"] = true;
+        ViewData["CanSetAdmin"] = User.IsAdmin();
         contact.Email = (contact.Email ?? string.Empty).Trim();
+        if (!User.IsAdmin()) contact.IsAdmin = false; // (4.1) คนทั่วไปสร้าง Admin ไม่ได้ แม้จะแก้ฟอร์มส่งมาเอง
 
         if (ModelState.IsValid && await contacts.IsEmailTakenAsync(contact.Email))
             ModelState.AddModelError(nameof(Contact.Email), t["err.emailDuplicate"]);
@@ -82,9 +86,9 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
     {
         var contact = await contacts.GetForEditAsync(id);
         if (contact is null) return NotFound();
+        if (!CanEdit(contact)) return Forbid();
 
-        ViewData["ShowPassword"] = true;
-        ViewData["PasswordOptional"] = true;
+        SetEditPermissions(id);
         await LoadLookupsAsync(id, contact.TeamId);
         return View(contact);
     }
@@ -94,16 +98,30 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, [Bind(EditBind)] Contact input)
     {
-        ViewData["ShowPassword"] = true;
-        ViewData["PasswordOptional"] = true;
         if (id != input.Id) return BadRequest();
 
+        // (4.1) ตรวจสิทธิ์จากค่าใน DB ไม่ใช่จากฟอร์ม
+        var current = await contacts.GetForEditAsync(id);
+        if (current is null)
+        {
+            TempData["Error"] = t["err.deletedByOther"];
+            return RedirectToAction(nameof(Index));
+        }
+        if (!CanEdit(current)) return Forbid();
+
+        var perms = SetEditPermissions(id);
         input.Email = (input.Email ?? string.Empty).Trim();
 
         // รหัสผ่านเป็นทางเลือกในหน้านี้ ยกเลิก Required แล้วตรวจความยาวเองเมื่อมีการกรอก
+        // (4.1) เฉพาะ Admin ตั้งรหัสผ่านให้คนอื่นได้ — ไม่งั้นคนทั่วไปจะตั้งรหัสของ Admin แล้ว login แทนได้
         ModelState.Remove(nameof(Contact.Password));
+        if (!perms.CanChangePassword) input.Password = string.Empty;
         if (!string.IsNullOrEmpty(input.Password) && (input.Password.Length < 6 || input.Password.Length > 100))
             ModelState.AddModelError(nameof(Contact.Password), t["err.passwordLength"]);
+
+        // (4.1) ถอนสิทธิ์ Admin ของตัวเองไม่ได้ (กันล็อกตัวเองออก)
+        if (perms.CanSetAdmin && id == User.UserId() && current.IsAdmin && !input.IsAdmin)
+            ModelState.AddModelError(nameof(Contact.IsAdmin), t["err.cannotRemoveOwnAdmin"]);
 
         if (ModelState.IsValid && await contacts.IsEmailTakenAsync(input.Email, id))
             ModelState.AddModelError(nameof(Contact.Email), t["err.emailDuplicate"]);
@@ -113,7 +131,7 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
         if (!ModelState.IsValid)
             return await EditViewAsync(id, input);
 
-        var result = await contacts.UpdateAsync(id, input, input.Password);
+        var result = await contacts.UpdateAsync(id, input, perms);
         switch (result.Status)
         {
             case SaveStatus.Ok:
@@ -128,6 +146,10 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
                 ModelState.AddModelError(nameof(Contact.Email), t["err.emailDuplicate"]);
                 return await EditViewAsync(id, input);
 
+            case SaveStatus.LastAdmin:
+                ModelState.AddModelError(nameof(Contact.IsAdmin), t["err.lastAdmin"]);
+                return await EditViewAsync(id, input);
+
             default: // Concurrency (3.4)
                 AddConcurrencyMessages(input, result.Latest!, result.LatestNames!);
                 // ให้ฟอร์มถือ RowVersion ล่าสุด: ถ้าผู้ใช้ดูแล้วยังยืนยันกดบันทึกอีกครั้ง จะเขียนทับได้
@@ -137,7 +159,8 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
         }
     }
 
-    // GET: /Contacts/Delete/5
+    // GET: /Contacts/Delete/5  (4.1) ลบได้เฉพาะ Admin
+    [Authorize(Policy = Policies.Admin)]
     public async Task<IActionResult> Delete(int id)
     {
         var contact = await contacts.GetForEditAsync(id);
@@ -147,6 +170,7 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
     // POST: /Contacts/Delete/5
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
+    [Authorize(Policy = Policies.Admin)]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         if (id.ToString() == User.FindFirstValue(ClaimTypes.NameIdentifier))
@@ -162,11 +186,13 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
     }
 
     // GET: /Contacts/Deleted  (3.3) รายชื่อคนที่ถูกลบ เพื่อกู้คืน
+    [Authorize(Policy = Policies.Admin)]
     public async Task<IActionResult> Deleted() => View(await contacts.GetDeletedAsync());
 
     // POST: /Contacts/Restore/5  (3.3)
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Policy = Policies.Admin)]
     public async Task<IActionResult> Restore(int id)
     {
         var result = await contacts.RestoreAsync(id);
@@ -186,6 +212,20 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
 
     // ---------- helpers ----------
 
+    // (4.1) คนทั่วไปแก้บัญชีของ Admin ไม่ได้ (Admin แก้ได้ทุกคน)
+    private bool CanEdit(Contact target) => User.IsAdmin() || !target.IsAdmin;
+
+    // สิ่งที่คนที่ login อยู่แก้ได้ในหน้าแก้ไข → ใช้ทั้งตอนแสดงฟอร์มและตอนบันทึก
+    private EditPermissions SetEditPermissions(int id)
+    {
+        var isAdmin = User.IsAdmin();
+        var perms = new EditPermissions(CanChangePassword: isAdmin, CanSetAdmin: isAdmin);
+        ViewData["ShowPassword"] = perms.CanChangePassword;
+        ViewData["PasswordOptional"] = true;
+        ViewData["CanSetAdmin"] = perms.CanSetAdmin;
+        return perms;
+    }
+
     private void AddErrors(IEnumerable<FieldError> errors)
     {
         foreach (var e in errors) ModelState.AddModelError(e.Field, t[e.MessageKey]);
@@ -194,6 +234,7 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
     private async Task<IActionResult> EditViewAsync(int id, Contact input)
     {
         input.Password = string.Empty;
+        SetEditPermissions(id);
         await LoadLookupsAsync(id, input.TeamId);
         return View(nameof(Edit), input);
     }

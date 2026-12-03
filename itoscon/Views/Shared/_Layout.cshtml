@@ -30,10 +30,17 @@
                     @if (isAuthenticated)
                     {
                         <li class="nav-item"><a class="nav-link" asp-controller="Contacts" asp-action="Index">@T["menu.contacts"]</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Organization" asp-action="Index">@T["menu.organization"]</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Roles" asp-action="Index">@T["menu.roles"]</a></li>
+                        @* (4.1) เมนูของ Admin — ซ่อนเพื่อความสะดวกเท่านั้น สิทธิ์จริงตรวจที่ controller ด้วย [Authorize(Policy)] *@
+                        @if (User.IsAdmin())
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Organization" asp-action="Index">@T["menu.organization"]</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Roles" asp-action="Index">@T["menu.roles"]</a></li>
+                        }
                         <li class="nav-item"><a class="nav-link" asp-controller="Dashboard" asp-action="Index">@T["menu.reports"]</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Bulk" asp-action="Index">@T["menu.bulk"]</a></li>
+                        @if (User.IsAdmin())
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Bulk" asp-action="Index">@T["menu.bulk"]</a></li>
+                        }
                     }
                 </ul>
 
@@ -43,6 +50,10 @@
                     {
                         <div class="d-flex align-items-center gap-2">
                             <span class="small text-muted text-truncate d-none d-lg-inline" style="max-width: 160px;">@User.Identity!.Name</span>
+                            @if (User.IsAdmin())
+                            {
+                                <span class="badge text-bg-warning">Admin</span>
+                            }
                             <form asp-controller="Authent" asp-action="Logout" method="post" class="mb-0">
                                 <button type="submit" class="btn btn-sm btn-outline-danger">@T["menu.logout"]</button>
                             </form>

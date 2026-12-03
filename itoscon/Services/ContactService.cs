@@ -42,7 +42,10 @@ public record ContactLookups(
 // ตัวเลือก dropdown ของตัวกรองหน้ารายชื่อ (ชื่อแสดงเป็น path ฝ่าย / แผนก / ทีม)
 public record FilterLookups(List<IdName> Divisions, List<IdName> Departments, List<IdName> Teams, List<IdName> Roles);
 
-public enum SaveStatus { Ok, NotFound, EmailTaken, Concurrency, Deleted }
+public enum SaveStatus { Ok, NotFound, EmailTaken, Concurrency, Deleted, LastAdmin }
+
+// (4.1/4.2) สิ่งที่ผู้แก้มีสิทธิ์เปลี่ยนในหน้าแก้ไข — ช่องที่ไม่มีสิทธิ์จะคงค่าเดิมใน DB ไม่ว่าฟอร์มส่งอะไรมา
+public record EditPermissions(bool CanChangePassword, bool CanSetAdmin);
 
 // ผลการแก้ไข: กรณี Concurrency จะมีค่าล่าสุดใน DB (Latest) และชื่อของ Id ต่าง ๆ ไว้แสดง
 public record UpdateResult(SaveStatus Status, Contact? Latest = null, ReferenceNames? LatestNames = null);
@@ -308,7 +311,7 @@ public class ContactService(AppDbContext db)
     }
 
     // ค่าที่ผู้ใช้แก้ได้ในหน้าแก้ไข (ค่าอื่น เช่น IsDeleted, CreatedAt ห้ามรับจากฟอร์ม)
-    public async Task<UpdateResult> UpdateAsync(int id, Contact input, string? newPassword)
+    public async Task<UpdateResult> UpdateAsync(int id, Contact input, EditPermissions perms)
     {
         var contact = await db.Contacts.FirstOrDefaultAsync(c => c.Id == id);
         if (contact is null) return new(SaveStatus.Deleted);
@@ -325,8 +328,16 @@ public class ContactService(AppDbContext db)
         contact.RoleId = input.RoleId;
         contact.ManagerId = input.ManagerId;
         contact.Salary = input.Salary;
-        if (!string.IsNullOrEmpty(newPassword))
-            contact.Password = _hasher.HashPassword(contact, newPassword);
+        if (perms.CanChangePassword && !string.IsNullOrEmpty(input.Password))
+            contact.Password = _hasher.HashPassword(contact, input.Password);
+
+        if (perms.CanSetAdmin && contact.IsAdmin != input.IsAdmin)
+        {
+            // (4.1) ต้องเหลือ Admin อย่างน้อย 1 คนเสมอ
+            if (!input.IsAdmin && !await db.Contacts.AnyAsync(c => c.IsAdmin && c.Id != id))
+                return new(SaveStatus.LastAdmin);
+            contact.IsAdmin = input.IsAdmin;
+        }
 
         try
         {

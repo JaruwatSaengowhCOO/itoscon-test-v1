@@ -287,5 +287,13 @@
   "bulk.err.overMax": "Some salaries would exceed 1,000,000,000 after the change. Nothing was changed.",
   "bulk.msg.moved": "Moved {0} employees from team {1} to team {2}.",
   "bulk.msg.teamDeleted": "Team {0} was deleted.",
-  "bulk.msg.adjusted": "Adjusted salaries for {0} employees in {1} ({2}%)."
+  "bulk.msg.adjusted": "Adjusted salaries for {0} employees in {1} ({2}%).",
+
+  "field.isAdmin": "Administrator (Admin)",
+  "field.isAdminHint": "Can manage the organization, delete/restore employees, use bulk tools and see every salary.",
+  "err.cannotRemoveOwnAdmin": "You cannot remove your own administrator rights. Ask another administrator.",
+  "err.lastAdmin": "There must be at least one administrator. Make someone else an administrator first.",
+  "accessDenied.title": "Access denied",
+  "accessDenied.text": "This page or action is for administrators only. Contact an administrator if you need access.",
+  "accessDenied.back": "Back to employees"
 }

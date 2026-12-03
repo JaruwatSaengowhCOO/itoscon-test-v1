@@ -37,7 +37,7 @@
                                 <td class="text-end">@r.UsedCount</td>
                                 <td class="text-end">
                                     @* ซ่อนปุ่มลบเมื่อยังมีคนใช้ (และ server ตรวจซ้ำอีกชั้น) *@
-                                    @if (r.UsedCount == 0)
+                                    @if (r.UsedCount == 0 && User.IsAdmin())
                                     {
                                         <form asp-controller="Organization" asp-action="DeleteRole" asp-route-id="@r.Id" method="post" class="d-inline">
                                             <button type="submit" class="btn btn-sm btn-outline-danger">@T["btn.delete"]</button>
@@ -66,7 +66,7 @@
                                 <td>@(s.RoleName ?? T["reports.roles.noLink"])</td>
                                 <td class="text-end">@s.UsedCount</td>
                                 <td class="text-end">
-                                    @if (s.UsedCount == 0)
+                                    @if (s.UsedCount == 0 && User.IsAdmin())
                                     {
                                         <form asp-controller="Organization" asp-action="DeleteSubRole" asp-route-id="@s.Id" method="post" class="d-inline">
                                             <button type="submit" class="btn btn-sm btn-outline-danger">@T["btn.delete"]</button>

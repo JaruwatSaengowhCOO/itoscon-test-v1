@@ -62,6 +62,11 @@ public class Contact : IAuditable
     [LRange(0, 1000000000, ErrorMessage = "err.salaryRange")]
     public decimal? Salary { get; set; }
 
+    // (4.1) ผู้ดูแลระบบ: เข้าหน้าองค์กร, ลบ/กู้คืนพนักงาน, เครื่องมือแบบกลุ่ม, รายงานเงินเดือน
+    // ตั้งได้เฉพาะ Admin (ไม่อยู่ใน Bind ของฟอร์ม ตั้งค่าเองใน controller)
+    [Display(Name = "field.isAdmin")]
+    public bool IsAdmin { get; set; }
+
     // (3.3) ลบแบบ soft delete: แถวยังอยู่ใน DB แต่ global query filter ซ่อนไว้ทุก query
     public bool IsDeleted { get; set; }
     public DateTime? DeletedAt { get; set; }

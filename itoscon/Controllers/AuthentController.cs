@@ -56,6 +56,9 @@ public class AuthentController(AppDbContext db, IStaticText t) : Controller
             new(ClaimTypes.Name, $"{contact.FirstName} {contact.LastName}"),
             new(ClaimTypes.Email, contact.Email)
         };
+        // (4.1) สิทธิ์ Admin เป็น role claim → ใช้กับ [Authorize(Policy = Policies.Admin)] และ User.IsInRole
+        if (contact.IsAdmin)
+            claims.Add(new Claim(ClaimTypes.Role, Policies.AdminRole));
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
 
@@ -63,6 +66,15 @@ public class AuthentController(AppDbContext db, IStaticText t) : Controller
             return Redirect(returnUrl);
 
         return RedirectToAction("Index", "Contacts");
+    }
+
+    // GET: /Authent/AccessDenied  (4.1) login แล้วแต่ไม่มีสิทธิ์เข้าหน้านั้น
+    [Authorize]
+    [HttpGet]
+    public IActionResult AccessDenied()
+    {
+        Response.StatusCode = StatusCodes.Status403Forbidden;
+        return View();
     }
 
     // POST: /Authent/Logout
