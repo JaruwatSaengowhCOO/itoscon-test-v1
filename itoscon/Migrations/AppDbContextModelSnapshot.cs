@@ -106,6 +106,12 @@ namespace itoscon.Migrations
 
                     b.HasIndex("TeamId");
 
+                    b.HasIndex("IsDeleted", "Salary");
+
+                    b.HasIndex("IsDeleted", "FirstName", "LastName");
+
+                    b.HasIndex("IsDeleted", "LastName", "FirstName");
+
                     b.ToTable("Contacts");
                 });
 

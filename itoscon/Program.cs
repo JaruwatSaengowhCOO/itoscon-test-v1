@@ -77,6 +77,26 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
     DbInitializer.SeedInitialAdmin(db, builder.Configuration);
+
+    // (3.7) คำสั่งสำหรับข้อมูลทดสอบ/วัดเวลา: ทำเสร็จแล้วปิดโปรแกรม ไม่เปิดเว็บ
+    //   dotnet run --project itoscon -- --seed-demo 10000 | --benchmark | --remove-demo
+    var seedIndex = Array.IndexOf(args, "--seed-demo");
+    if (seedIndex >= 0)
+    {
+        var count = seedIndex + 1 < args.Length && int.TryParse(args[seedIndex + 1], out var n) ? n : 10_000;
+        await DemoData.SeedAsync(db, count);
+        return;
+    }
+    if (args.Contains("--benchmark"))
+    {
+        await DemoData.BenchmarkAsync(db);
+        return;
+    }
+    if (args.Contains("--remove-demo"))
+    {
+        await DemoData.RemoveAsync(db);
+        return;
+    }
 }
 
 // Configure the HTTP request pipeline.

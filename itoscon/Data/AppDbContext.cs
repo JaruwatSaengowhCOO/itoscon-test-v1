@@ -31,6 +31,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? 
             // ใช้ IgnoreQueryFilters() เมื่อต้องการเห็นคนที่ถูกลบ (หน้ากู้คืน)
             // ข้อควรระวัง: SQL ดิบ (SqlQuery / FromSql ที่ไม่ได้เริ่มจาก DbSet) ไม่ได้ filter ให้ ต้องเขียน IsDeleted = 0 เอง
             e.HasQueryFilter(c => !c.IsDeleted);
+
+            // (3.7) index สำหรับหน้ารายชื่อ: ทุก query มี WHERE IsDeleted = 0 (จาก filter) แล้ว ORDER BY ตามคอลัมน์ที่เลือก
+            // ใส่ IsDeleted เป็นคอลัมน์แรก → SQL Server seek ไปที่ IsDeleted = 0 แล้วอ่านตามลำดับที่เรียงไว้แล้ว
+            // หยุดได้ทันทีเมื่อครบ TOP(10) ไม่ต้องสแกนทั้งตารางแล้ว sort
+            // (index ที่ไม่ unique จะมี Id ซึ่งเป็น clustered key ต่อท้ายให้เอง จึงครอบ ThenBy(c => c.Id) ด้วย)
+            e.HasIndex(c => new { c.IsDeleted, c.FirstName, c.LastName });
+            e.HasIndex(c => new { c.IsDeleted, c.LastName, c.FirstName });
+            e.HasIndex(c => new { c.IsDeleted, c.Salary });
             e.HasOne(c => c.Team).WithMany().HasForeignKey(c => c.TeamId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(c => c.Role).WithMany().HasForeignKey(c => c.RoleId).OnDelete(DeleteBehavior.SetNull);
             // ห้ามลบความสัมพันธ์ที่ยังมีพนักงานใช้อยู่

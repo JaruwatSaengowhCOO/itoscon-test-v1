@@ -40,7 +40,8 @@ public class AuthentController(AppDbContext db, IStaticText t) : Controller
         var email = model.Email.Trim();
         // collation ของ SQL Server ไม่สนตัวพิมพ์เล็ก/ใหญ่อยู่แล้ว เทียบตรง ๆ จึงใช้ IX_Contacts_Email ได้
         // (ถ้าใช้ ToLower() ฝั่ง SQL จะต้องแปลงทุกแถวก่อนเทียบ ทำให้ใช้ index ไม่ได้)
-        var contact = await db.Contacts.FirstOrDefaultAsync(c => c.Email == email);
+        // (3.7) อ่านอย่างเดียว (แค่ตรวจรหัสผ่าน) ไม่ต้องให้ EF ติดตาม
+        var contact = await db.Contacts.AsNoTracking().FirstOrDefaultAsync(c => c.Email == email);
 
         if (contact is null || string.IsNullOrEmpty(contact.Password) ||
             _hasher.VerifyHashedPassword(contact, contact.Password, model.Password) == PasswordVerificationResult.Failed)
