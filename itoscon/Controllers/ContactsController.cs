@@ -18,6 +18,9 @@ public class ContactsController(AppDbContext db, IStaticText t) : Controller
 
     private readonly PasswordHasher<Contact> _hasher = new();
 
+    // ชื่อ unique index ของอีเมล (สร้างใน migration AddUniqueEmailIndex)
+    private const string EmailIndex = "IX_Contacts_Email";
+
     // GET: /Contacts?search=&divisionId=&departmentId=&teamId=&roleId=&sort=&desc=&pageSize=&page=
     public async Task<IActionResult> Index([FromQuery] ContactListViewModel vm)
     {
@@ -199,7 +202,18 @@ public class ContactsController(AppDbContext db, IStaticText t) : Controller
 
         contact.Password = _hasher.HashPassword(contact, contact.Password);
         db.Contacts.Add(contact);
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex, EmailIndex))
+        {
+            // (3.1) อีก request บันทึกอีเมลเดียวกันไปก่อน ระหว่างที่เราเช็ค AnyAsync ผ่านแล้ว
+            contact.Password = string.Empty; // ไม่ส่ง hash กลับไปที่ฟอร์ม ให้กรอกรหัสผ่านใหม่
+            ModelState.AddModelError(nameof(Contact.Email), t["err.emailDuplicate"]);
+            await LoadLookupsAsync(null, contact.TeamId);
+            return View(contact);
+        }
 
         TempData["Message"] = string.Format(t["msg.contactAdded"], $"{contact.FirstName} {contact.LastName}");
         return RedirectToAction(nameof(Index));
@@ -261,7 +275,16 @@ public class ContactsController(AppDbContext db, IStaticText t) : Controller
         if (!string.IsNullOrEmpty(input.Password))
             contact.Password = _hasher.HashPassword(contact, input.Password);
 
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex, EmailIndex))
+        {
+            ModelState.AddModelError(nameof(Contact.Email), t["err.emailDuplicate"]);
+            await LoadLookupsAsync(id, input.TeamId);
+            return View(input);
+        }
 
         TempData["Message"] = string.Format(t["msg.contactUpdated"], $"{contact.FirstName} {contact.LastName}");
         return RedirectToAction(nameof(Index));

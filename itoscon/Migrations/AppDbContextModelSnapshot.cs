@@ -71,6 +71,9 @@ namespace itoscon.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Email")
+                        .IsUnique();
+
                     b.HasIndex("ManagerId");
 
                     b.HasIndex("RoleId");

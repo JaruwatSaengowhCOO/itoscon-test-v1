@@ -19,6 +19,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(c => c.Salary).HasPrecision(18, 2);
             // เก็บ hash ของรหัสผ่าน (ยาวกว่ารหัสผ่านดิบ) จึงไม่ใช้ความยาวจาก [StringLength] ของฟอร์ม
             e.Property(c => c.Password).HasMaxLength(256);
+            // (3.1) อีเมลห้ามซ้ำที่ระดับฐานข้อมูล — กันกรณี 2 request ผ่านการเช็คใน controller พร้อมกัน
+            // collation ของ SQL Server ปกติไม่สนตัวพิมพ์เล็ก/ใหญ่ จึงกัน A@x.com กับ a@x.com ด้วย
+            e.HasIndex(c => c.Email).IsUnique();
             e.HasOne(c => c.Team).WithMany().HasForeignKey(c => c.TeamId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(c => c.Role).WithMany().HasForeignKey(c => c.RoleId).OnDelete(DeleteBehavior.SetNull);
             // ห้ามลบความสัมพันธ์ที่ยังมีพนักงานใช้อยู่
