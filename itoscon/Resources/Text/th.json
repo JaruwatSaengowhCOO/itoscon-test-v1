@@ -299,5 +299,22 @@
 
   "salary.hidden": "••••",
   "salary.hiddenHint": "ไม่มีสิทธิ์ดู — เห็นได้เฉพาะของตัวเองและลูกน้อง",
-  "field.adminOnlyHint": "แก้ได้เฉพาะผู้ดูแลระบบ"
+  "field.adminOnlyHint": "แก้ได้เฉพาะผู้ดูแลระบบ",
+
+  "login.locked": "บัญชีถูกล็อกชั่วคราวเพราะใส่รหัสผ่านผิดหลายครั้ง ลองใหม่ได้หลังเวลา {0} หรือติดต่อผู้ดูแลระบบ",
+  "menu.changePassword": "เปลี่ยนรหัสผ่าน",
+  "changePassword.title": "เปลี่ยนรหัสผ่าน",
+  "changePassword.hint": "ต้องใส่รหัสผ่านปัจจุบันก่อน ถ้าใส่ผิด 5 ครั้งบัญชีจะถูกล็อก 15 นาทีและออกจากระบบ",
+  "field.currentPassword": "รหัสผ่านปัจจุบัน",
+  "field.newPassword": "รหัสผ่านใหม่",
+  "field.confirmPassword": "ยืนยันรหัสผ่านใหม่",
+  "err.currentPasswordRequired": "กรุณากรอกรหัสผ่านปัจจุบัน",
+  "err.currentPasswordWrong": "รหัสผ่านปัจจุบันไม่ถูกต้อง",
+  "err.confirmPasswordRequired": "กรุณายืนยันรหัสผ่านใหม่",
+  "err.confirmPasswordMismatch": "รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน",
+  "err.newPasswordSameAsOld": "รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านเดิม",
+  "msg.passwordChanged": "เปลี่ยนรหัสผ่านเรียบร้อยแล้ว",
+  "msg.accountUnlocked": "ปลดล็อกบัญชีแล้ว",
+  "details.lockedUntil": "บัญชีถูกล็อกถึง {0} (ใส่รหัสผ่านผิดหลายครั้ง)",
+  "btn.unlock": "ปลดล็อก"
 }

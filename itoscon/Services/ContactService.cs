@@ -230,6 +230,7 @@ public class ContactService(AppDbContext db)
     public async Task<ContactDetailsViewModel?> GetDetailsAsync(int id, SalaryScope scope)
     {
         var canSee = scope.CanSee(id); // ตัดสินก่อน query: ถ้าไม่มีสิทธิ์ SQL จะไม่ดึงเงินเดือนมาเลย
+        var now = DateTime.UtcNow;
         var contact = await db.Contacts.AsNoTracking()
             .Where(c => c.Id == id)
             .Select(c => new ContactDetailsItem(
@@ -248,7 +249,8 @@ public class ContactService(AppDbContext db)
                 c.Manager == null ? null : c.Manager.FirstName + " " + c.Manager.LastName,
                 c.CreatedAt,
                 c.UpdatedAt,
-                canSee))
+                canSee,
+                c.LockoutEnd > now ? c.LockoutEnd : null))
             .FirstOrDefaultAsync();
         if (contact is null) return null;
 
@@ -376,7 +378,12 @@ public class ContactService(AppDbContext db)
         if (perms.CanChangeManager) contact.ManagerId = input.ManagerId;
         if (perms.CanChangeSalary) contact.Salary = input.Salary;
         if (perms.CanChangePassword && !string.IsNullOrEmpty(input.Password))
+        {
             contact.Password = _hasher.HashPassword(contact, input.Password);
+            // (4.3) Admin ตั้งรหัสใหม่ให้ = ปลดล็อกบัญชีไปด้วย
+            contact.AccessFailedCount = 0;
+            contact.LockoutEnd = null;
+        }
 
         if (perms.CanSetAdmin && contact.IsAdmin != input.IsAdmin)
         {

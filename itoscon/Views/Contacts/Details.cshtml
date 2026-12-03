@@ -13,6 +13,25 @@
     </div>
 </div>
 
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @message
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@T["btn.close"]"></button>
+    </div>
+}
+
+@* (4.3) Admin เห็นว่าบัญชีถูกล็อกอยู่ และปลดล็อกได้ *@
+@if (c.LockedUntilUtc is DateTime lockedUntil && User.IsAdmin())
+{
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>@string.Format(T["details.lockedUntil"], DisplayTime.Format(lockedUntil))</span>
+        <form asp-action="Unlock" asp-route-id="@c.Id" method="post" class="mb-0">
+            <button type="submit" class="btn btn-sm btn-outline-dark">@T["btn.unlock"]</button>
+        </form>
+    </div>
+}
+
 <div class="row g-3">
     <!-- ข้อมูลส่วนตัว -->
     <div class="col-lg-6">

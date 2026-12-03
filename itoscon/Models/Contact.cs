@@ -67,6 +67,10 @@ public class Contact : IAuditable
     [Display(Name = "field.isAdmin")]
     public bool IsAdmin { get; set; }
 
+    // (4.3) ล็อกบัญชีเมื่อใส่รหัสผ่านผิดติดกัน (เวลา UTC) — แก้ผ่าน AccountService เท่านั้น
+    public int AccessFailedCount { get; set; }
+    public DateTime? LockoutEnd { get; set; }
+
     // (3.3) ลบแบบ soft delete: แถวยังอยู่ใน DB แต่ global query filter ซ่อนไว้ทุก query
     public bool IsDeleted { get; set; }
     public DateTime? DeletedAt { get; set; }

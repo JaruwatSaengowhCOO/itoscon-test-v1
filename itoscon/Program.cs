@@ -46,7 +46,11 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorization(options =>
     options.AddPolicy(Policies.Admin, policy => policy.RequireAuthenticatedUser().RequireRole(Policies.AdminRole)));
 
-// Rate limit: จำกัดการพยายาม login ไม่เกิน 5 ครั้งต่อ IP ในช่วง 15 นาที
+// Rate limit: จำกัดการพยายาม login ต่อ IP ในช่วง 15 นาที (กันยิงสุ่มหลายบัญชีจากที่เดียว)
+// (4.3) การเดารหัสของบัญชีเดียวถูกกันด้วยการล็อกบัญชีแล้ว จึงเพิ่มค่าเริ่มต้นจาก 5 เป็น 20
+// (คนในออฟฟิศเดียวกันมักออกเน็ตด้วย IP เดียว 5 ครั้งต่อ 15 นาทีน้อยเกินไปสำหรับทั้งออฟฟิศ)
+// ปรับได้ที่ Security:LoginAttemptsPerIp
+var loginAttemptsPerIp = builder.Configuration.GetValue("Security:LoginAttemptsPerIp", 20);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -55,7 +59,7 @@ builder.Services.AddRateLimiter(options =>
             partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             factory: _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 5,
+                PermitLimit = loginAttemptsPerIp,
                 Window = TimeSpan.FromMinutes(15),
                 QueueLimit = 0
             }));
@@ -73,6 +77,9 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 // (4.6) query/บันทึกของพนักงาน: Scoped = 1 instance ต่อ request ใช้ DbContext ตัวเดียวกับ controller
 builder.Services.AddScoped<ContactService>();
+// (4.3) ตรวจรหัสผ่าน/ล็อกบัญชี; TimeProvider ให้ test เลื่อนเวลาได้โดยไม่ต้องรอ 15 นาทีจริง
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<AccountService>();
 var app = builder.Build();
 Loc.Current = app.Services.GetRequiredService<IStaticText>();
 

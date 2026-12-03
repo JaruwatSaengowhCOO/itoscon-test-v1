@@ -52,3 +52,11 @@ public class LRangeAttribute : RangeAttribute
     public override string FormatErrorMessage(string name) =>
         ErrorMessage is null ? base.FormatErrorMessage(name) : Loc.Text(ErrorMessage);
 }
+// (4.3) ยืนยันรหัสผ่านต้องตรงกับช่องที่ระบุ
+public class LCompareAttribute : CompareAttribute
+{
+    public LCompareAttribute(string otherProperty) : base(otherProperty) { }
+
+    public override string FormatErrorMessage(string name) =>
+        ErrorMessage is null ? base.FormatErrorMessage(name) : Loc.Text(ErrorMessage);
+}

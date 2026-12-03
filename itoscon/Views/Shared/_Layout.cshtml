@@ -54,6 +54,7 @@
                             {
                                 <span class="badge text-bg-warning">Admin</span>
                             }
+                            <a class="btn btn-sm btn-outline-secondary" asp-controller="Authent" asp-action="ChangePassword">@T["menu.changePassword"]</a>
                             <form asp-controller="Authent" asp-action="Logout" method="post" class="mb-0">
                                 <button type="submit" class="btn btn-sm btn-outline-danger">@T["menu.logout"]</button>
                             </form>

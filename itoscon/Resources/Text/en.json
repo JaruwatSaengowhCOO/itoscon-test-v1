@@ -299,5 +299,22 @@
 
   "salary.hidden": "••••",
   "salary.hiddenHint": "Hidden — you can only see your own and your subordinates' salaries",
-  "field.adminOnlyHint": "Only administrators can change this"
+  "field.adminOnlyHint": "Only administrators can change this",
+
+  "login.locked": "This account is temporarily locked after too many failed sign-in attempts. Try again after {0} or contact an administrator.",
+  "menu.changePassword": "Change password",
+  "changePassword.title": "Change password",
+  "changePassword.hint": "Enter your current password first. After 5 wrong attempts the account is locked for 15 minutes and you are signed out.",
+  "field.currentPassword": "Current password",
+  "field.newPassword": "New password",
+  "field.confirmPassword": "Confirm new password",
+  "err.currentPasswordRequired": "Please enter your current password",
+  "err.currentPasswordWrong": "The current password is incorrect",
+  "err.confirmPasswordRequired": "Please confirm the new password",
+  "err.confirmPasswordMismatch": "The new passwords do not match",
+  "err.newPasswordSameAsOld": "The new password must be different from the current one",
+  "msg.passwordChanged": "Your password has been changed.",
+  "msg.accountUnlocked": "The account has been unlocked.",
+  "details.lockedUntil": "Account locked until {0} (too many wrong passwords)",
+  "btn.unlock": "Unlock"
 }

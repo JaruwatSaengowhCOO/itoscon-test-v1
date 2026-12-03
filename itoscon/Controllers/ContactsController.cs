@@ -10,7 +10,7 @@ namespace itoscon.Controllers;
 // (4.6) query และการบันทึกทั้งหมดอยู่ใน ContactService — controller ดูแลเฉพาะงานของ HTTP
 // (รับค่า, ModelState, TempData, เลือก View)
 [Authorize]
-public class ContactsController(ContactService contacts, IStaticText t) : Controller
+public class ContactsController(ContactService contacts, AccountService accounts, IStaticText t) : Controller
 {
     // over-posting: รับเฉพาะช่องที่อยู่ในฟอร์ม
     // IsAdmin อยู่ใน Bind แต่ controller จะทิ้งค่าที่ส่งมาถ้าคนกดไม่ใช่ Admin (4.1)
@@ -218,6 +218,17 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
                 break;
         }
         return RedirectToAction(nameof(Deleted));
+    }
+
+    // POST: /Contacts/Unlock/5  (4.3) Admin ปลดล็อกบัญชีที่ใส่รหัสผิดเกินกำหนด
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = Policies.Admin)]
+    public async Task<IActionResult> Unlock(int id)
+    {
+        await accounts.UnlockAsync(id);
+        TempData["Message"] = t["msg.accountUnlocked"];
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     // ---------- helpers ----------

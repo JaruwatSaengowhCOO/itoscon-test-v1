@@ -17,7 +17,8 @@ public record ContactDetailsItem(
     string? ManagerName,
     DateTime CreatedAt,
     DateTime UpdatedAt,
-    bool CanSeeSalary = true) // (4.2)
+    bool CanSeeSalary = true, // (4.2)
+    DateTime? LockedUntilUtc = null) // (4.3) ล็อกอยู่ถึงเมื่อไร (null = ไม่ได้ล็อก)
 {
     public string FullName => $"{FirstName} {LastName}";
 
