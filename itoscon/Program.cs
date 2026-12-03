@@ -68,6 +68,8 @@ builder.Services.AddSingleton<itoscon.Services.IStaticText, itoscon.Services.Sta
 // (3.6) ให้ AppDbContext รู้ชื่อผู้ใช้ที่กำลังแก้ข้อมูล
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
+// (4.6) query/บันทึกของพนักงาน: Scoped = 1 instance ต่อ request ใช้ DbContext ตัวเดียวกับ controller
+builder.Services.AddScoped<ContactService>();
 var app = builder.Build();
 Loc.Current = app.Services.GetRequiredService<IStaticText>();
 

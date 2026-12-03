@@ -28,6 +28,10 @@ public class ContactListViewModel
     public List<SelectListItem> Teams { get; set; } = new();
     public List<SelectListItem> Roles { get; set; } = new();
 
+    // (4.6) แปลงเป็นตัวกรองของ ContactService (ใช้ร่วมกับส่งออก CSV และ API)
+    public itoscon.Services.ContactFilter ToFilter() =>
+        new(Search, DivisionId, DepartmentId, TeamId, RoleId, Sort, Desc);
+
     public bool HasFilter =>
         !string.IsNullOrWhiteSpace(Search) || DivisionId is not null ||
         DepartmentId is not null || TeamId is not null || RoleId is not null;
