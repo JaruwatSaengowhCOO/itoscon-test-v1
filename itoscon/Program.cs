@@ -96,6 +96,7 @@ builder.Services.AddScoped<ContactService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<ContactImportService>(); // (4.8)
+builder.Services.AddScoped<LeaveService>();         // (capstone) ระบบการลา
 // (4.10) health check: GET /health ตรวจการเชื่อมต่อฐานข้อมูล (ใช้กับ Docker / load balancer / monitoring)
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
