@@ -34,6 +34,33 @@ public class ContactsController(ContactService contacts, AccountService accounts
         return View(vm);
     }
 
+    // GET: /Contacts/Export?ตัวกรองเดียวกับหน้ารายชื่อ  (4.7) ส่งออก CSV
+    // UTF-8 พร้อม BOM ให้ Excel เปิดภาษาไทยได้ไม่เพี้ยน; เงินเดือนที่ไม่มีสิทธิ์เห็นเป็นช่องว่าง (4.2)
+    public async Task<IActionResult> Export([FromQuery] ContactListViewModel vm)
+    {
+        vm.Sort = vm.Sort is "name" or "lastName" or "team" or "salary" ? vm.Sort : "name";
+        vm.Search = vm.Search?.Trim();
+        var rows = await contacts.GetForExportAsync(vm.ToFilter(), await SalaryScopeAsync());
+
+        var header = new[]
+        {
+            t["field.firstName"], t["field.lastName"], t["field.phone"], t["field.email"],
+            t["field.division"], t["field.department"], t["field.team"], t["field.role"],
+            t["field.subRole"], t["field.manager"], t["field.salary"]
+        };
+        var lines = rows.Select(c => (IReadOnlyList<string?>)new[]
+        {
+            c.FirstName, c.LastName, c.Phone, c.Email,
+            c.DivisionName, c.DepartmentName, c.TeamName, c.RoleName,
+            c.SubRoleName, c.ManagerName,
+            c.CanSeeSalary ? c.Salary?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : null
+        });
+
+        var bytes = Csv.Build(lines.Prepend(header));
+        var fileName = $"contacts-{DisplayTime.ToLocal(DateTime.UtcNow):yyyyMMdd-HHmm}.csv";
+        return File(bytes, "text/csv; charset=utf-8", fileName);
+    }
+
     // GET: /Contacts/Details/5
     public async Task<IActionResult> Details(int id)
     {

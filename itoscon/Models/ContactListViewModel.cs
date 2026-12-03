@@ -65,6 +65,9 @@ public class ContactListViewModel
         return d;
     }
 
+    // (4.7) ปุ่มส่งออก CSV: ใช้ตัวกรองและการเรียงเดียวกับที่เห็นอยู่ (ไม่ต้องมีเลขหน้า)
+    public Dictionary<string, string> ExportRoute() => BaseRoute();
+
     public Dictionary<string, string> PageRoute(int page)
     {
         var d = BaseRoute();

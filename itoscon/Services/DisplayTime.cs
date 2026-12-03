@@ -5,9 +5,10 @@ public static class DisplayTime
 {
     private static readonly TimeZoneInfo Bangkok = FindBangkok();
 
-    public static string Format(DateTime utc) =>
-        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Bangkok)
-            .ToString("dd/MM/yyyy HH:mm");
+    public static string Format(DateTime utc) => ToLocal(utc).ToString("dd/MM/yyyy HH:mm");
+
+    public static DateTime ToLocal(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Bangkok);
 
     private static TimeZoneInfo FindBangkok()
     {

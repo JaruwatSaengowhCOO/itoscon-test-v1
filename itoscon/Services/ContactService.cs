@@ -111,6 +111,16 @@ public class ContactService(AppDbContext db)
         return new ContactPage(items, total, page, pageSize);
     }
 
+    // (4.7) ทุกแถวตามตัวกรอง/การเรียงปัจจุบัน (ไม่แบ่งหน้า) สำหรับส่งออก CSV
+    // จำกัดจำนวนกันไฟล์ใหญ่เกินจนเซิร์ฟเวอร์หน่วยความจำไม่พอ
+    public const int MaxExportRows = 50_000;
+
+    public async Task<List<ContactListItem>> GetForExportAsync(ContactFilter filter, SalaryScope scope)
+    {
+        var query = await FilterAsync(filter, scope);
+        return await Project(Order(query, filter, scope), scope).Take(MaxExportRows).ToListAsync();
+    }
+
     // ตัวกรองทุกตัวเป็น Where ที่ EF แปลเป็น SQL (ไม่ดึงข้อมูลมาคัดกรองใน C#)
     private async Task<IQueryable<Contact>> FilterAsync(ContactFilter f, SalaryScope scope)
     {

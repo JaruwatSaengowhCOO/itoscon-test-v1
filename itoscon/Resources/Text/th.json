@@ -316,5 +316,8 @@
   "msg.passwordChanged": "เปลี่ยนรหัสผ่านเรียบร้อยแล้ว",
   "msg.accountUnlocked": "ปลดล็อกบัญชีแล้ว",
   "details.lockedUntil": "บัญชีถูกล็อกถึง {0} (ใส่รหัสผ่านผิดหลายครั้ง)",
-  "btn.unlock": "ปลดล็อก"
+  "btn.unlock": "ปลดล็อก",
+
+  "btn.exportCsv": "ส่งออก CSV",
+  "btn.importCsv": "นำเข้า CSV"
 }

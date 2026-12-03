@@ -18,6 +18,12 @@
         {
             <a asp-action="Deleted" class="btn btn-outline-secondary">@T["contacts.deletedTitle"]</a>
         }
+        @* (4.7) ส่งออกตามตัวกรองปัจจุบัน *@
+        <a asp-action="Export" asp-all-route-data="@Model.ExportRoute()" class="btn btn-outline-success">@T["btn.exportCsv"]</a>
+        @if (User.IsAdmin())
+        {
+            <a asp-action="Import" class="btn btn-outline-success">@T["btn.importCsv"]</a>
+        }
         <a asp-action="Create" class="btn btn-primary">@T["btn.addContact"]</a>
     </div>
 </div>

@@ -316,5 +316,8 @@
   "msg.passwordChanged": "Your password has been changed.",
   "msg.accountUnlocked": "The account has been unlocked.",
   "details.lockedUntil": "Account locked until {0} (too many wrong passwords)",
-  "btn.unlock": "Unlock"
+  "btn.unlock": "Unlock",
+
+  "btn.exportCsv": "Export CSV",
+  "btn.importCsv": "Import CSV"
 }
