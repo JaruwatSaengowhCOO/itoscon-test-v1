@@ -345,5 +345,17 @@
   "import.err.salaryNumber": "Salary must be a number",
   "import.err.emailDuplicateInFile": "Same email as row {0} in this file",
   "import.err.teamAmbiguous": "Several teams have this name. Use \"Department / Team\" or \"Division / Department / Team\".",
-  "import.err.emailRace": "Someone added the same email while importing. Nothing was saved; please import again."
+  "import.err.emailRace": "Someone added the same email while importing. Nothing was saved; please import again.",
+
+  "err.firstNameRequired": "Please enter a first name",
+  "err.firstNameLength": "First name can be at most 100 characters",
+  "err.lastNameRequired": "Please enter a last name",
+  "err.lastNameLength": "Last name can be at most 100 characters",
+  "err.phoneRequired": "Please enter a phone number",
+  "err.phoneFormat": "Phone must start with 0 and have 9–10 digits",
+  "err.emailRequired": "Please enter an email",
+  "err.emailFormat": "Invalid email format (max 200 characters)",
+  "err.passwordRequired": "Please enter a password",
+  "err.salaryRange": "Salary must be between 0 and 1,000,000,000",
+  "org.field.teamName": "Team name"
 }
