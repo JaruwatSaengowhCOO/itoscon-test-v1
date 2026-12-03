@@ -500,9 +500,9 @@ public class LeaveServiceTests(SqlServerFixture sql) : IAsyncLifetime
         Assert.True((await service.ApproveAsync(_boss.Id, request.Id, request.RowVersion)).Ok);
 
         var monthly = await service.GetDepartmentMonthlyAsync(year);
-        var onLeave = await service.GetOnLeaveAsync(feb.AddDays(1));
-        var counts = await service.CountOnLeaveByDepartmentAsync(feb.AddDays(1));
-        var nobody = await service.GetOnLeaveAsync(feb.AddDays(3));
+        var onLeave = await service.GetOnLeaveAsync(feb.AddDays(1), _admin.Id, LeaveViewScope.Everyone);
+        var counts = await service.CountOnLeaveByDepartmentAsync(feb.AddDays(1), _admin.Id, LeaveViewScope.Everyone);
+        var nobody = await service.GetOnLeaveAsync(feb.AddDays(3), _admin.Id, LeaveViewScope.Everyone);
 
         var row = Assert.Single(monthly);
         Assert.Equal(("แผนกทดสอบ", 2, 1, 3), (row.Department, row.Month, row.Requests, row.Days));
@@ -510,6 +510,57 @@ public class LeaveServiceTests(SqlServerFixture sql) : IAsyncLifetime
         Assert.Equal(("แผนกทดสอบ", 1), (Assert.Single(counts).Department, counts[0].People));
         Assert.Empty(nobody);
         Assert.Equal(LeaveStatus.Pending, (await db.LeaveRequests.AsNoTracking().SingleAsync(r => r.Id == pending.Id)).Status);
+    }
+
+    [Fact]
+    public async Task OnLeaveToday_IsScopedByRole()
+    {
+        // staff (ลูกน้อง boss) และ other (ไม่เกี่ยวกับ boss) ลาวันเดียวกัน
+        var day = Mon.AddDays(14);
+        var staffLeave = await SubmitOkAsync(_staff, Sick, day, day);
+        var otherLeave = await SubmitOkAsync(_other, Sick, day, day);
+        var (db, service) = Create();
+        await using var _ = db;
+        Assert.True((await service.ApproveAsync(_boss.Id, staffLeave.Id, staffLeave.RowVersion)).Ok);
+        Assert.True((await service.ApproveAsync(_admin.Id, otherLeave.Id, otherLeave.RowVersion)).Ok); // other ไม่มีหัวหน้า
+
+        async Task<List<string>> NamesFor(Contact viewer)
+        {
+            var scope = await service.GetViewScopeAsync(viewer.Id);
+            return (await service.GetOnLeaveAsync(day, viewer.Id, scope)).Select(r => r.Name).ToList();
+        }
+        string Name(Contact c) => c.FirstName + " " + c.LastName;
+
+        Assert.Equal(LeaveViewScope.Everyone, await service.GetViewScopeAsync(_admin.Id));
+        Assert.Equal(LeaveViewScope.Team, await service.GetViewScopeAsync(_boss.Id));
+        Assert.Equal(LeaveViewScope.Self, await service.GetViewScopeAsync(_staff2.Id));
+
+        Assert.Equal(new[] { Name(_other), Name(_staff) }.OrderBy(n => n), (await NamesFor(_admin)).OrderBy(n => n)); // Admin: ทุกคน
+        Assert.Equal(new[] { Name(_staff) }, await NamesFor(_boss));    // หัวหน้า: เฉพาะลูกน้อง (และตัวเอง)
+        Assert.Equal(new[] { Name(_staff) }, await NamesFor(_staff));   // พนักงาน: ของตัวเอง
+        Assert.Empty(await NamesFor(_staff2));                          // เพื่อนร่วมทีมไม่เห็นกัน
+        Assert.Equal(new[] { Name(_other) }, await NamesFor(_other));
+
+        var bossCounts = await service.CountOnLeaveByDepartmentAsync(day, _boss.Id, LeaveViewScope.Team);
+        Assert.Equal(1, bossCounts.Sum(c => c.People)); // ตัวเลขต่อแผนกก็นับเฉพาะคนที่เห็นได้
+    }
+
+    // ---------- ลาย้อนหลัง ----------
+
+    [Fact]
+    public async Task Submit_Backdated30Days_IsAllowed_31Days_IsRejected()
+    {
+        // วันนี้ (FakeTime) = พุธ 6 ม.ค. 2027 → ย้อนได้ถึง 7 ธ.ค. 2026 (จันทร์)
+        var earliest = new DateOnly(2026, 12, 7);
+        var (db, service) = Create();
+        await using var _ = db;
+
+        Assert.Equal(earliest, service.EarliestStartDate());
+        var tooFar = await service.SubmitAsync(_staff.Id, new LeaveInput(Sick, earliest.AddDays(-3), earliest.AddDays(-3), null)); // ศุกร์ 4 ธ.ค.
+        var ok = await service.SubmitAsync(_staff.Id, new LeaveInput(Sick, earliest, earliest, null));
+
+        Assert.Equal(LeaveError.BackdateTooFar, tooFar.Error);
+        Assert.True(ok.Ok, ok.Error.ToString());
     }
 
     [Fact]

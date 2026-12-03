@@ -107,15 +107,18 @@ public class LeaveController(LeaveService leaves, IStaticText t) : Controller
     // GET: /Leave/Report?year=2026  วันลาต่อแผนกต่อเดือน + ใครลาวันนี้
     public async Task<IActionResult> Report(int? year)
     {
+        if (User.UserId() is not int me) return Challenge();
         var today = leaves.Today();
+        var scope = await leaves.GetViewScopeAsync(me);
         var y = ValidYear(year) ?? today.Year;
         return View(new LeaveReportViewModel
         {
             Year = y,
             Today = today,
             Monthly = await leaves.GetDepartmentMonthlyAsync(y),
-            OnLeave = await leaves.GetOnLeaveAsync(today),
-            OnLeaveCounts = await leaves.CountOnLeaveByDepartmentAsync(today)
+            Scope = scope,
+            OnLeave = await leaves.GetOnLeaveAsync(today, me, scope),
+            OnLeaveCounts = await leaves.CountOnLeaveByDepartmentAsync(today, me, scope)
         });
     }
 
@@ -144,6 +147,7 @@ public class LeaveController(LeaveService leaves, IStaticText t) : Controller
     {
         var year = LeaveService.ParseDate(vm.StartDate)?.Year ?? leaves.Today().Year;
         vm.Types = await leaves.GetTypesAsync();
+        vm.EarliestStartDate = leaves.EarliestStartDate();
         vm.Balances = await leaves.GetBalancesAsync(me, year);
     }
 
@@ -154,7 +158,7 @@ public class LeaveController(LeaveService leaves, IStaticText t) : Controller
         {
             LeaveError.TypeNotFound or LeaveError.OverBalance => nameof(LeaveFormViewModel.LeaveTypeId),
             LeaveError.InvalidRange or LeaveError.CrossYear or LeaveError.NoWorkingDays => nameof(LeaveFormViewModel.EndDate),
-            LeaveError.Overlap => nameof(LeaveFormViewModel.StartDate),
+            LeaveError.Overlap or LeaveError.BackdateTooFar => nameof(LeaveFormViewModel.StartDate),
             _ => string.Empty // ข้อความรวมด้านบนฟอร์ม
         };
         ModelState.AddModelError(field, t[ErrorKey(error)]);
@@ -164,6 +168,7 @@ public class LeaveController(LeaveService leaves, IStaticText t) : Controller
     {
         LeaveError.TypeNotFound => "leave.err.typeNotFound",
         LeaveError.InvalidRange => "leave.err.invalidRange",
+        LeaveError.BackdateTooFar => "leave.err.backdate",
         LeaveError.CrossYear => "leave.err.crossYear",
         LeaveError.NoWorkingDays => "leave.err.noWorkingDays",
         LeaveError.Overlap => "leave.err.overlap",

@@ -27,6 +27,7 @@ public class LeaveFormViewModel
     // สำหรับแสดงผลเท่านั้น: [BindNever] ไม่ให้ model binding รับค่าจากฟอร์ม (เติมจาก DB ทุกครั้ง)
     [BindNever] public List<LeaveType> Types { get; set; } = [];
     [BindNever] public List<LeaveBalance> Balances { get; set; } = [];
+    [BindNever] public DateOnly EarliestStartDate { get; set; }
 }
 
 public class LeaveIndexViewModel
@@ -48,6 +49,7 @@ public class LeaveReportViewModel
 {
     public int Year { get; set; }
     public DateOnly Today { get; set; }
+    public LeaveViewScope Scope { get; set; }
     public List<DepartmentMonthRow> Monthly { get; set; } = [];
     public List<OnLeaveRow> OnLeave { get; set; } = [];
     public List<OnLeaveCount> OnLeaveCounts { get; set; } = [];

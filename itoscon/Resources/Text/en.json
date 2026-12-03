@@ -392,7 +392,7 @@
   "leave.mine.title": "My requests",
   "leave.mine.empty": "No leave requests this year",
   "leave.create.title": "Request leave",
-  "leave.create.hint": "Only working days (Mon–Fri) are counted. The period must be within one year.",
+  "leave.create.hint": "Only working days (Mon–Fri) are counted. The period must be within one year and can start at most 30 days ago.",
   "leave.create.workingDays": "This period has {0} working days",
   "leave.btn.submit": "Submit",
   "leave.btn.cancel": "Cancel request",
@@ -431,5 +431,9 @@
   "leave.err.overBalance": "Not enough remaining balance for this leave type",
   "leave.err.notPending": "This request has already been decided or cancelled",
   "leave.err.concurrency": "This request was just changed by someone else. Please check again.",
-  "leave.err.generic": "The action could not be completed"
+  "leave.err.generic": "The action could not be completed",
+  "leave.err.backdate": "Leave can be backdated by at most 30 days",
+  "leave.report.scope.Everyone": "Showing everyone (Admin)",
+  "leave.report.scope.Team": "Showing you and the people who report directly to you",
+  "leave.report.scope.Self": "Showing only your own leave"
 }

@@ -11,7 +11,18 @@ namespace itoscon.Tests.Integration;
 [Collection(WebCollection.Name)]
 public class LeaveWebTests(WebAppFixture app)
 {
-    private static readonly DateOnly Mon = new(2027, 1, 4); // วันจันทร์
+    // วันจันทร์แรกของปีหน้า: อยู่ในอนาคตเสมอ (ไม่ติดกฎลาย้อนหลัง 30 วัน ไม่ว่าจะรัน test วันไหน)
+    // และ test ใช้ไม่เกิน +21 วัน จึงไม่ข้ามปี
+    private static readonly DateOnly Mon = FirstMondayOfNextYear();
+
+    private static DateOnly FirstMondayOfNextYear()
+    {
+        var d = new DateOnly(DateTime.UtcNow.Year + 1, 1, 1);
+        while (d.DayOfWeek != DayOfWeek.Monday) d = d.AddDays(1);
+        return d;
+    }
+
+    private static string Iso(DateOnly d) => d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
     private async Task<Contact> AddAsync(Contact contact)
     {
@@ -41,8 +52,8 @@ public class LeaveWebTests(WebAppFixture app)
         client.PostFormAsync("/Leave/Create", "/Leave/Create", new Dictionary<string, string>
         {
             ["LeaveTypeId"] = typeId.ToString(),
-            ["StartDate"] = start.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-            ["EndDate"] = end.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            ["StartDate"] = Iso(start),
+            ["EndDate"] = Iso(end),
             ["Reason"] = "ทดสอบ"
         });
 
@@ -139,8 +150,8 @@ public class LeaveWebTests(WebAppFixture app)
         var response = await client.PostAsync("/Leave/Create", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["LeaveTypeId"] = "1",
-            ["StartDate"] = "2027-01-04",
-            ["EndDate"] = "2027-01-04"
+            ["StartDate"] = Iso(Mon),
+            ["EndDate"] = Iso(Mon)
         }));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -156,8 +167,8 @@ public class LeaveWebTests(WebAppFixture app)
         await client.PostFormAsync("/Leave/Create", "/Leave/Create", new Dictionary<string, string>
         {
             ["LeaveTypeId"] = "1",
-            ["StartDate"] = "2027-01-04",
-            ["EndDate"] = "2027-01-04",
+            ["StartDate"] = Iso(Mon),
+            ["EndDate"] = Iso(Mon),
             ["Status"] = "1",
             ["ApproverId"] = boss.Id.ToString(),
             ["ContactId"] = boss.Id.ToString()
@@ -231,6 +242,50 @@ public class LeaveWebTests(WebAppFixture app)
 
         Assert.StartsWith("/Leave/Approvals", response.Headers.Location!.OriginalString);
         Assert.Equal(LeaveStatus.Approved, (await SingleRequestAsync(outsider)).Status);
+    }
+
+    [Fact]
+    public async Task Report_OnLeaveToday_IsScopedByRole()
+    {
+        var (boss, staff, outsider) = await TeamAsync();
+        // ใส่ใบลาที่อนุมัติแล้วครอบวันนี้ลง DB ตรง ๆ (±1 วัน กันเรื่องเขตเวลาของเครื่องที่รัน test)
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await using (var db = app.CreateDb())
+        {
+            db.LeaveRequests.Add(new LeaveRequest
+            {
+                ContactId = staff.Id, LeaveTypeId = 1, StartDate = today.AddDays(-1), EndDate = today.AddDays(1),
+                WorkingDays = 1, Reason = "", Status = LeaveStatus.Approved, ApproverId = boss.Id
+            });
+            await db.SaveChangesAsync();
+        }
+        var staffName = $"{staff.FirstName} {staff.LastName}<";   // ปิดท้ายด้วย < (จบ cell) กันชื่อที่ขึ้นต้นเหมือนกัน
+
+        var asBoss = await (await LoginAsync(boss)).GetStringAsync("/Leave/Report");
+        var asStaff = await (await LoginAsync(staff)).GetStringAsync("/Leave/Report");
+        var asOutsider = await (await LoginAsync(outsider)).GetStringAsync("/Leave/Report");
+        var adminClient = app.CreateClient();
+        await adminClient.LoginAsync(WebAppFixture.AdminEmail, WebAppFixture.AdminPassword);
+        var asAdmin = await adminClient.GetStringAsync("/Leave/Report");
+
+        Assert.Contains(staffName, asBoss);       // หัวหน้าเห็นลูกน้อง
+        Assert.Contains(staffName, asStaff);      // เห็นของตัวเอง
+        Assert.Contains(staffName, asAdmin);      // Admin เห็นทุกคน
+        Assert.DoesNotContain(staffName, asOutsider); // คนนอกสายงานไม่เห็น
+    }
+
+    [Fact]
+    public async Task Submit_BackdatedMoreThan30Days_ShowsError()
+    {
+        var (_, staff, _) = await TeamAsync();
+        var client = await LoginAsync(staff);
+        var longAgo = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-45);
+
+        var response = await SubmitAsync(client, 1, longAgo, longAgo);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        await using var db = app.CreateDb();
+        Assert.False(await db.LeaveRequests.AnyAsync(r => r.ContactId == staff.Id));
     }
 
     [Fact]

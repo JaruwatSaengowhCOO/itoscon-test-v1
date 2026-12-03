@@ -392,7 +392,7 @@
   "leave.mine.title": "ใบลาของฉัน",
   "leave.mine.empty": "ยังไม่มีใบลาในปีนี้",
   "leave.create.title": "ยื่นใบลา",
-  "leave.create.hint": "นับเฉพาะวันทำงาน (จันทร์–ศุกร์) ช่วงลาต้องอยู่ในปีเดียวกัน",
+  "leave.create.hint": "นับเฉพาะวันทำงาน (จันทร์–ศุกร์) ช่วงลาต้องอยู่ในปีเดียวกัน และย้อนหลังได้ไม่เกิน 30 วัน",
   "leave.create.workingDays": "ช่วงนี้มี {0} วันทำงาน",
   "leave.btn.submit": "ยื่นใบลา",
   "leave.btn.cancel": "ยกเลิกใบลา",
@@ -431,5 +431,9 @@
   "leave.err.overBalance": "วันลาเกินสิทธิ์คงเหลือของประเภทนี้",
   "leave.err.notPending": "ใบลานี้ถูกอนุมัติ/ไม่อนุมัติ/ยกเลิกไปแล้ว",
   "leave.err.concurrency": "ใบลานี้เพิ่งถูกเปลี่ยนโดยคนอื่น กรุณาตรวจสอบอีกครั้ง",
-  "leave.err.generic": "ดำเนินการไม่สำเร็จ"
+  "leave.err.generic": "ดำเนินการไม่สำเร็จ",
+  "leave.err.backdate": "ลาย้อนหลังได้ไม่เกิน 30 วัน",
+  "leave.report.scope.Everyone": "แสดงทุกคน (Admin)",
+  "leave.report.scope.Team": "แสดงคุณและลูกน้องที่มีคุณเป็นหัวหน้าตรง",
+  "leave.report.scope.Self": "แสดงเฉพาะของคุณ"
 }

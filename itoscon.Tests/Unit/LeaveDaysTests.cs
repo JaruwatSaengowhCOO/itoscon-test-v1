@@ -37,6 +37,21 @@ public class LeaveDaysTests
         }
     }
 
+    [Fact]
+    public void FormatDate_IsGregorian_EvenInThaiCulture()
+    {
+        var previous = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("th-TH");
+            Assert.Equal("04/01/2027", LeaveService.FormatDate(new DateOnly(2027, 1, 4))); // ไม่ใช่ 04/01/2570
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = previous;
+        }
+    }
+
     [Theory]
     [InlineData((string?)null)]
     [InlineData("")]

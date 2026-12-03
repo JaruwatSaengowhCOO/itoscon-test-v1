@@ -42,7 +42,7 @@
                             <div class="small text-muted">@(r.Department ?? "-")</div>
                         </td>
                         <td>@T["leave.type." + r.TypeCode]</td>
-                        <td class="text-nowrap">@r.StartDate.ToString("dd/MM/yyyy") – @r.EndDate.ToString("dd/MM/yyyy")</td>
+                        <td class="text-nowrap">@LeaveService.FormatDate(r.StartDate) – @LeaveService.FormatDate(r.EndDate)</td>
                         <td class="text-end">@r.WorkingDays</td>
                         <td class="text-break">@r.Reason</td>
                         <td class="text-end text-nowrap">
@@ -85,7 +85,7 @@
                         <tr>
                             <td>@r.RequesterName</td>
                             <td>@T["leave.type." + r.TypeCode]</td>
-                            <td class="text-nowrap">@r.StartDate.ToString("dd/MM/yyyy") – @r.EndDate.ToString("dd/MM/yyyy")</td>
+                            <td class="text-nowrap">@LeaveService.FormatDate(r.StartDate) – @LeaveService.FormatDate(r.EndDate)</td>
                             <td class="text-end">@r.WorkingDays</td>
                             <td><partial name="_StatusBadge" model="r.Status" /></td>
                         </tr>

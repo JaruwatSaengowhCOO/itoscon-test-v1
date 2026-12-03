@@ -22,7 +22,8 @@
 </div>
 <partial name="_Nav" />
 
-<h2 class="h6 text-muted">@string.Format(T["leave.report.today"], Model.Today.ToString("dd/MM/yyyy"))</h2>
+<h2 class="h6 text-muted mb-1">@string.Format(T["leave.report.today"], LeaveService.FormatDate(Model.Today))</h2>
+<p class="small text-muted">@T["leave.report.scope." + Model.Scope]</p>
 <div class="row g-3 mb-4">
     <div class="col-lg-4">
         <div class="card border-0 shadow-sm h-100">
@@ -64,7 +65,7 @@
                                 <td>@r.Name</td>
                                 <td>@(r.Department ?? "-")</td>
                                 <td>@T["leave.type." + r.TypeCode]</td>
-                                <td class="text-nowrap">@r.StartDate.ToString("dd/MM/yyyy") – @r.EndDate.ToString("dd/MM/yyyy")</td>
+                                <td class="text-nowrap">@LeaveService.FormatDate(r.StartDate) – @LeaveService.FormatDate(r.EndDate)</td>
                             </tr>
                         }
                     </tbody>

@@ -14,6 +14,7 @@ public enum LeaveError
     None,
     TypeNotFound,   // ประเภทการลาไม่มีอยู่จริง (ฟอร์มถูกแก้)
     InvalidRange,   // วันสิ้นสุดก่อนวันเริ่ม หรือวันที่อ่านไม่ออก
+    BackdateTooFar, // วันเริ่มย้อนหลังเกิน MaxBackdateDays วัน
     CrossYear,      // ช่วงลาข้ามปี (สิทธิ์นับรายปี ให้แยกเป็น 2 ใบ)
     NoWorkingDays,  // ช่วงที่เลือกเป็นเสาร์–อาทิตย์ทั้งหมด
     Overlap,        // ทับกับใบลาเดิมที่ยังรออนุมัติหรืออนุมัติแล้ว
@@ -64,10 +65,27 @@ public record DepartmentMonthRow(string? Department, int Month, int Requests, in
 public record OnLeaveRow(string Name, string? Department, string TypeCode, DateOnly StartDate, DateOnly EndDate);
 public record OnLeaveCount(string? Department, int People);
 
+// คนที่ดูรายงาน "ใครลาวันนี้" เห็นใบลาของใครได้บ้าง
+public enum LeaveViewScope
+{
+    Self,     // พนักงานทั่วไป: เฉพาะของตัวเอง
+    Team,     // หัวหน้า: ตัวเอง + ลูกน้องตรง
+    Everyone  // Admin: ทุกคน
+}
+
 // ---------- (C.2–C.5) ระบบการลา ----------
 public class LeaveService(AppDbContext db, TimeProvider time)
 {
     public const int MinYear = 2000, MaxYear = 2100;
+
+    // ลาย้อนหลังได้ไม่เกินกี่วัน (นับจากวันนี้ตามเวลาไทย) เช่น ป่วยแล้วมายื่นทีหลัง
+    public const int MaxBackdateDays = 30;
+
+    // วันที่ที่แสดงในหน้าเว็บเป็น ค.ศ. เสมอ (InvariantCulture) — ถ้าใช้ culture th-TH จะได้ พ.ศ.
+    public static string FormatDate(DateOnly date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+    // วันแรกที่ยังยื่นย้อนหลังได้ (ใช้ทั้งตรวจฝั่ง server และตั้ง min ของช่องวันที่)
+    public DateOnly EarliestStartDate() => Today().AddDays(-MaxBackdateDays);
 
     // วันนี้ตามเวลาไทย (server ใน Docker เป็น UTC — ตี 1 เวลาไทยยังเป็นเมื่อวานใน UTC)
     public DateOnly Today() => DateOnly.FromDateTime(DisplayTime.ToLocal(time.GetUtcNow().UtcDateTime));
@@ -127,6 +145,7 @@ public class LeaveService(AppDbContext db, TimeProvider time)
         if (input.StartDate.Year is < MinYear or > MaxYear || input.EndDate.Year is < MinYear or > MaxYear)
             return new(LeaveError.InvalidRange);
         if (input.EndDate < input.StartDate) return new(LeaveError.InvalidRange);
+        if (input.StartDate < EarliestStartDate()) return new(LeaveError.BackdateTooFar);
         if (input.StartDate.Year != input.EndDate.Year) return new(LeaveError.CrossYear);
 
         var workingDays = CountWorkingDays(input.StartDate, input.EndDate);
@@ -222,7 +241,7 @@ public class LeaveService(AppDbContext db, TimeProvider time)
         await PendingFor(approverId, await IsAdminAsync(approverId)).CountAsync();
 
     // สิทธิ์ Admin อ่านจาก DB ไม่ใช่จาก cookie: ถ้าถูกถอด Admin ระหว่างที่ยัง login อยู่ จะอนุมัติไม่ได้ทันที
-    private Task<bool> IsAdminAsync(int contactId) =>
+    public Task<bool> IsAdminAsync(int contactId) =>
         db.Contacts.AnyAsync(c => c.Id == contactId && c.IsAdmin);
 
     // ใบลาที่รอ "ฉัน" อนุมัติ (ใช้ทั้งกล่องอนุมัติและตัวนับ)
@@ -325,10 +344,24 @@ public class LeaveService(AppDbContext db, TimeProvider time)
             .ToListAsync();
     }
 
-    // ใครลาวันนี้ (อนุมัติแล้ว และวันนี้อยู่ในช่วงลา)
-    public Task<List<OnLeaveRow>> GetOnLeaveAsync(DateOnly day) =>
+    // สิทธิ์ดู "ใครลาวันนี้": Admin เห็นทุกคน, หัวหน้าเห็นตัวเอง + ลูกน้องตรง, คนทั่วไปเห็นของตัวเอง
+    // อ่าน IsAdmin / ลูกน้อง จาก DB ไม่ใช่จาก cookie
+    public async Task<LeaveViewScope> GetViewScopeAsync(int viewerId) =>
+        await IsAdminAsync(viewerId) ? LeaveViewScope.Everyone
+        : await db.Contacts.AnyAsync(c => c.ManagerId == viewerId) ? LeaveViewScope.Team
+        : LeaveViewScope.Self;
+
+    // ใบลาที่อนุมัติแล้วและครอบวันที่ day เฉพาะคนที่ viewer มีสิทธิ์เห็น — กรองใน SQL
+    private IQueryable<LeaveRequest> OnLeave(DateOnly day, int viewerId, LeaveViewScope scope) =>
         db.LeaveRequests.AsNoTracking()
             .Where(r => r.Status == LeaveStatus.Approved && r.StartDate <= day && r.EndDate >= day)
+            .Where(r => scope == LeaveViewScope.Everyone
+                        || r.ContactId == viewerId
+                        || (scope == LeaveViewScope.Team && r.Requester.ManagerId == viewerId));
+
+    // ใครลาวันนี้ (อนุมัติแล้ว และวันนี้อยู่ในช่วงลา)
+    public Task<List<OnLeaveRow>> GetOnLeaveAsync(DateOnly day, int viewerId, LeaveViewScope scope) =>
+        OnLeave(day, viewerId, scope)
             .OrderBy(r => r.Requester.Team == null)
             .ThenBy(r => r.Requester.Team!.Department.Name)
             .ThenBy(r => r.Requester.FirstName).ThenBy(r => r.Requester.LastName)
@@ -341,9 +374,8 @@ public class LeaveService(AppDbContext db, TimeProvider time)
             .ToListAsync();
 
     // จำนวนคนที่ลาวันนี้ต่อแผนก — GroupBy บน SQL Server
-    public Task<List<OnLeaveCount>> CountOnLeaveByDepartmentAsync(DateOnly day) =>
-        db.LeaveRequests.AsNoTracking()
-            .Where(r => r.Status == LeaveStatus.Approved && r.StartDate <= day && r.EndDate >= day)
+    public Task<List<OnLeaveCount>> CountOnLeaveByDepartmentAsync(DateOnly day, int viewerId, LeaveViewScope scope) =>
+        OnLeave(day, viewerId, scope)
             .GroupBy(r => r.Requester.Team == null ? null : r.Requester.Team.Department.Name)
             .OrderBy(g => g.Key == null).ThenBy(g => g.Key)
             .Select(g => new OnLeaveCount(g.Key, g.Select(r => r.ContactId).Distinct().Count()))
