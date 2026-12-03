@@ -14,6 +14,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? 
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<SubRole> SubRoles => Set<SubRole>();
     public DbSet<SalaryHistory> SalaryHistories => Set<SalaryHistory>();
+    public DbSet<LeaveType> LeaveTypes => Set<LeaveType>();
+    public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -63,6 +65,42 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? 
             e.HasIndex(h => new { h.ContactId, h.CreatedAt });
             // ซ่อนประวัติของคนที่ถูกลบให้ตรงกับ filter ของ Contact (ไม่งั้น EF เตือนเรื่อง required navigation)
             e.HasQueryFilter(h => !h.Contact.IsDeleted);
+        });
+
+        // (C.1) ระบบการลา
+        modelBuilder.Entity<LeaveType>(e =>
+        {
+            e.Property(t => t.Code).HasMaxLength(20);
+            e.HasIndex(t => t.Code).IsUnique();
+            // ข้อมูลตั้งต้นอยู่ใน migration: ลาป่วย 30, ลากิจ 6, พักร้อน 10 วันทำงาน/ปี
+            e.HasData(
+                new LeaveType { Id = 1, Code = LeaveTypeCodes.Sick, DaysPerYear = 30 },
+                new LeaveType { Id = 2, Code = LeaveTypeCodes.Personal, DaysPerYear = 6 },
+                new LeaveType { Id = 3, Code = LeaveTypeCodes.Vacation, DaysPerYear = 10 });
+        });
+
+        modelBuilder.Entity<LeaveRequest>(e =>
+        {
+            e.Property(r => r.Reason).HasMaxLength(500);
+            // พนักงานถูกลบแบบ soft delete จึงไม่มีการลบแถวจริง ใบลาเป็นหลักฐานย้อนหลัง → Restrict (ห้ามลบผู้ขอที่ยังมีใบลา)
+            e.HasOne(r => r.Requester).WithMany()
+                .HasForeignKey(r => r.ContactId).OnDelete(DeleteBehavior.Restrict);
+            // FK ที่สองไปตาราง Contacts: SQL Server ไม่ยอมให้มี cascade หลายเส้นทาง จึงไม่ทำอะไรใน DB (NoAction)
+            e.HasOne(r => r.Approver).WithMany()
+                .HasForeignKey(r => r.ApproverId).OnDelete(DeleteBehavior.NoAction);
+            // ลบประเภทการลาที่มีใบลาใช้อยู่ไม่ได้
+            e.HasOne(r => r.LeaveType).WithMany()
+                .HasForeignKey(r => r.LeaveTypeId).OnDelete(DeleteBehavior.Restrict);
+
+            // (C.2) เช็กวันทับ/สิทธิ์คงเหลือของคนเดียว: WHERE ContactId = @me AND Status IN (...) AND StartDate <= @end ...
+            e.HasIndex(r => new { r.ContactId, r.Status, r.StartDate })
+                .IncludeProperties(r => new { r.EndDate, r.LeaveTypeId, r.WorkingDays });
+            // (C.5) รายงานทั้งบริษัท: ใครลาวันนี้ / วันลาต่อแผนกต่อเดือน กรองด้วย Status + ช่วงวันที่
+            e.HasIndex(r => new { r.Status, r.StartDate, r.EndDate })
+                .IncludeProperties(r => new { r.ContactId, r.WorkingDays });
+
+            // ซ่อนใบลาของคนที่ถูกลบ ให้ตรงกับ filter ของ Contact (required navigation)
+            e.HasQueryFilter(r => !r.Requester.IsDeleted);
         });
 
         // ลบฝ่าย/แผนกที่ยังมีแผนก/ทีมอยู่ไม่ได้

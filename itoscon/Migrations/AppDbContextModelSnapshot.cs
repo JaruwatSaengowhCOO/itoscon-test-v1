@@ -185,6 +185,120 @@ namespace itoscon.Migrations
                     b.ToTable("Divisions");
                 });
 
+            modelBuilder.Entity("itoscon.Models.LeaveRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ApproverId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ContactId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<DateTime?>("DecidedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("LeaveTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<int>("WorkingDays")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApproverId");
+
+                    b.HasIndex("LeaveTypeId");
+
+                    b.HasIndex("ContactId", "Status", "StartDate");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("ContactId", "Status", "StartDate"), new[] { "EndDate", "LeaveTypeId", "WorkingDays" });
+
+                    b.HasIndex("Status", "StartDate", "EndDate");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("Status", "StartDate", "EndDate"), new[] { "ContactId", "WorkingDays" });
+
+                    b.ToTable("LeaveRequests");
+                });
+
+            modelBuilder.Entity("itoscon.Models.LeaveType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("DaysPerYear")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("LeaveTypes");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Code = "Sick",
+                            DaysPerYear = 30
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Code = "Personal",
+                            DaysPerYear = 6
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Code = "Vacation",
+                            DaysPerYear = 10
+                        });
+                });
+
             modelBuilder.Entity("itoscon.Models.Role", b =>
                 {
                     b.Property<int>("Id")
@@ -367,6 +481,32 @@ namespace itoscon.Migrations
                         .IsRequired();
 
                     b.Navigation("Division");
+                });
+
+            modelBuilder.Entity("itoscon.Models.LeaveRequest", b =>
+                {
+                    b.HasOne("itoscon.Models.Contact", "Approver")
+                        .WithMany()
+                        .HasForeignKey("ApproverId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("itoscon.Models.Contact", "Requester")
+                        .WithMany()
+                        .HasForeignKey("ContactId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("itoscon.Models.LeaveType", "LeaveType")
+                        .WithMany()
+                        .HasForeignKey("LeaveTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Approver");
+
+                    b.Navigation("LeaveType");
+
+                    b.Navigation("Requester");
                 });
 
             modelBuilder.Entity("itoscon.Models.SalaryHistory", b =>

@@ -138,6 +138,11 @@ public static class DemoData
         await db.Contacts.IgnoreQueryFilters()
             .Where(c => c.Manager != null && c.Manager.Email.EndsWith(EmailDomain))
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.ManagerId, (int?)null));
+        // (capstone) ใบลาอ้างถึงผู้ขอ/ผู้อนุมัติด้วย FK แบบ NO ACTION → ลบใบลาที่เกี่ยวกับคน demo ก่อน
+        await db.LeaveRequests.IgnoreQueryFilters()
+            .Where(r => r.Requester.Email.EndsWith(EmailDomain)
+                        || (r.Approver != null && r.Approver.Email.EndsWith(EmailDomain)))
+            .ExecuteDeleteAsync();
         var removed = await demo.ExecuteDeleteAsync(); // SalaryHistories ลบตาม (ON DELETE CASCADE)
 
         // โครงสร้าง [Demo] ที่ไม่มีคนเหลือแล้ว (ลูกก่อนพ่อ)
