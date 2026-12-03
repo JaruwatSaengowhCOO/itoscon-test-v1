@@ -1,0 +1,12 @@
+@model itoscon.Models.LeaveStatus
+@inject itoscon.Services.IStaticText T
+@{
+    var css = Model switch
+    {
+        itoscon.Models.LeaveStatus.Pending => "text-bg-warning",
+        itoscon.Models.LeaveStatus.Approved => "text-bg-success",
+        itoscon.Models.LeaveStatus.Rejected => "text-bg-danger",
+        _ => "text-bg-secondary"
+    };
+}
+<span class="badge @css">@T["leave.status." + Model]</span>

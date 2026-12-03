@@ -1,0 +1,20 @@
+@model List<itoscon.Services.LeaveBalance>
+@inject itoscon.Services.IStaticText T
+<div class="row g-3 mb-4">
+    @foreach (var b in Model)
+    {
+        <div class="col-sm-6 col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="small text-muted">@T["leave.type." + b.Code]</div>
+                    <div class="fs-3 fw-semibold @(b.Remaining <= 0 ? "text-danger" : "")">
+                        @b.Remaining <span class="fs-6 fw-normal text-muted">/ @b.Entitled @T["leave.unit.days"]</span>
+                    </div>
+                    <div class="small text-muted">
+                        @T["leave.balance.approved"] @b.Approved · @T["leave.balance.pending"] @b.Pending
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

@@ -1,0 +1,11 @@
+@* แถบเมนูย่อยของระบบการลา: ViewData["LeaveTab"] = index | create | approvals | report *@
+@inject itoscon.Services.IStaticText T
+@{
+    var tab = ViewData["LeaveTab"] as string;
+}
+<ul class="nav nav-pills mb-3 gap-1">
+    <li class="nav-item"><a class="nav-link @(tab == "index" ? "active" : "")" asp-action="Index">@T["leave.nav.mine"]</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "create" ? "active" : "")" asp-action="Create">@T["leave.nav.create"]</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "approvals" ? "active" : "")" asp-action="Approvals">@T["leave.nav.approvals"]</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "report" ? "active" : "")" asp-action="Report">@T["leave.nav.report"]</a></li>
+</ul>

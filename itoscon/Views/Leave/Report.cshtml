@@ -1,0 +1,111 @@
+@model LeaveReportViewModel
+@inject IStaticText T
+@{
+    ViewData["Title"] = T["leave.report.title"];
+    ViewData["LeaveTab"] = "report";
+    // จัดรูปแบบตาราง แผนก × 12 เดือน จากผลรวมที่ SQL Server คำนวณมาแล้ว (ไม่ได้รวมใบลาใน C#)
+    var departments = Model.Monthly.Select(r => r.Department).Distinct().ToList();
+    var cell = Model.Monthly.ToDictionary(r => (r.Department, r.Month));
+    var culture = System.Globalization.CultureInfo.CurrentUICulture;
+    var monthNames = Enumerable.Range(1, 12)
+        .Select(m => culture.DateTimeFormat.GetAbbreviatedMonthName(m))
+        .ToList();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+    <h1 class="h3 mb-0">@T["leave.report.title"]</h1>
+    <form method="get" asp-action="Report" class="d-flex align-items-center gap-2">
+        <label for="year" class="small text-muted mb-0">@T["leave.field.year"]</label>
+        <input type="number" id="year" name="year" value="@Model.Year" min="2000" max="2100" class="form-control form-control-sm" style="width: 6rem" />
+        <button type="submit" class="btn btn-sm btn-outline-secondary">@T["btn.show"]</button>
+    </form>
+</div>
+<partial name="_Nav" />
+
+<h2 class="h6 text-muted">@string.Format(T["leave.report.today"], Model.Today.ToString("dd/MM/yyyy"))</h2>
+<div class="row g-3 mb-4">
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <ul class="list-group list-group-flush">
+                @if (Model.OnLeaveCounts.Count == 0)
+                {
+                    <li class="list-group-item text-muted">@T["leave.report.nobody"]</li>
+                }
+                @foreach (var c in Model.OnLeaveCounts)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>@(c.Department ?? T["leave.report.noDepartment"])</span>
+                        <span class="badge text-bg-primary rounded-pill">@c.People</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>@T["leave.field.requester"]</th>
+                            <th>@T["field.department"]</th>
+                            <th>@T["leave.field.type"]</th>
+                            <th>@T["leave.field.period"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.OnLeave.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-3">@T["leave.report.nobody"]</td></tr>
+                        }
+                        @foreach (var r in Model.OnLeave)
+                        {
+                            <tr>
+                                <td>@r.Name</td>
+                                <td>@(r.Department ?? "-")</td>
+                                <td>@T["leave.type." + r.TypeCode]</td>
+                                <td class="text-nowrap">@r.StartDate.ToString("dd/MM/yyyy") – @r.EndDate.ToString("dd/MM/yyyy")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2 class="h6 text-muted">@string.Format(T["leave.report.monthly"], Model.Year)</h2>
+<p class="small text-muted">@T["leave.report.monthlyNote"]</p>
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>@T["field.department"]</th>
+                    @foreach (var name in monthNames)
+                    {
+                        <th class="text-end">@name</th>
+                    }
+                    <th class="text-end">@T["leave.report.total"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (departments.Count == 0)
+                {
+                    <tr><td colspan="14" class="text-center text-muted py-4">@T["leave.report.empty"]</td></tr>
+                }
+                @foreach (var dept in departments)
+                {
+                    <tr>
+                        <td>@(dept ?? T["leave.report.noDepartment"])</td>
+                        @for (var m = 1; m <= 12; m++)
+                        {
+                            <td class="text-end">@(cell.TryGetValue((dept, m), out var row) ? row.Days.ToString() : "")</td>
+                        }
+                        <td class="text-end fw-semibold">@Model.Monthly.Where(r => r.Department == dept).Sum(r => r.Days)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
