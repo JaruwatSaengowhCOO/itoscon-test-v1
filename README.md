@@ -51,6 +51,17 @@ commit ไฟล์ในโฟลเดอร์ `itoscon/Migrations` ด้ว
 
 ---
 
+### ทดสอบ (itoscon.Tests)
+```bash
+dotnet test                                          # ทั้งหมด — ต้องเปิด Docker (Testcontainers เปิด SQL Server ให้เอง)
+dotnet test --filter "FullyQualifiedName~Unit"       # เฉพาะ unit test ไม่ต้องใช้ Docker
+```
+GitHub Actions (`.github/workflows/ci.yml`) รัน build + test ทุก PR
+
+### ตรวจสถานะ / API
+- `GET /health` — เชื่อมต่อฐานข้อมูลได้ไหม (ไม่ต้อง login)
+- `GET /api/contacts?search=&page=1&pageSize=20` — รายชื่อแบบ JSON (ต้อง login), เอกสาร `GET /openapi/v1.json`
+
 ## การทำงานร่วมกับเพื่อนด้วย Git
 
 ### ครั้งแรก (คนสร้าง repo — ทำครั้งเดียว)

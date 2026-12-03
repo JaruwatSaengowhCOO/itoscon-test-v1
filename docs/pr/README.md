@@ -17,6 +17,15 @@
 
 3.6 มาก่อน 3.5 เพราะการปรับเงินเดือนทั้งแผนก (3.5) ต้องบันทึกลงตารางประวัติของ 3.6
 
+## ระดับ 4
+branch `feature/level4` ต่อจาก `feature/3.7-no-tracking-perf` (PR base = `feature/3.7-no-tracking-perf` หรือ branch ระดับ 3 ที่ merge แล้ว)
+1 commit ต่อ 1 ข้อ — รายละเอียดทั้งหมดอยู่ใน [level4.md](level4.md)
+
+| migration | ข้อ |
+|---|---|
+| `AddContactIsAdmin` | 4.1 |
+| `AddAccountLockout` | 4.3 |
+
 ## ตรวจย้อนกลับ migration (กติกาเสริม)
 ```bash
 dotnet ef database update                                   # ขึ้นถึงตัวล่าสุด
