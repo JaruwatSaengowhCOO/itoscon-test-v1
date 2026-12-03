@@ -63,6 +63,11 @@ public class Contact : IAuditable
     public bool IsDeleted { get; set; }
     public DateTime? DeletedAt { get; set; }
 
+    // (3.4) rowversion: SQL Server เปลี่ยนค่าให้เองทุกครั้งที่แถวถูก UPDATE
+    // EF ใส่ WHERE RowVersion = <ค่าเดิม> ตอน UPDATE ถ้าไม่ตรง (มีคนแก้ไปก่อน) จะได้ DbUpdateConcurrencyException
+    [Timestamp]
+    public byte[] RowVersion { get; set; } = [];
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }

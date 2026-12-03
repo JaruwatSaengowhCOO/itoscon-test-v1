@@ -14,7 +14,7 @@ namespace itoscon.Controllers;
 public class ContactsController(AppDbContext db, IStaticText t) : Controller
 {
     private const string CreateBind = "FirstName,LastName,Phone,Email,Password,TeamId,RoleId,SubRoleId,ManagerId,Salary";
-    private const string EditBind = "Id,FirstName,LastName,Phone,Email,Password,TeamId,RoleId,SubRoleId,ManagerId,Salary";
+    private const string EditBind = "Id,FirstName,LastName,Phone,Email,Password,TeamId,RoleId,SubRoleId,ManagerId,Salary,RowVersion";
 
     private readonly PasswordHasher<Contact> _hasher = new();
 
@@ -264,7 +264,15 @@ public class ContactsController(AppDbContext db, IStaticText t) : Controller
         }
 
         var contact = await db.Contacts.FirstOrDefaultAsync(c => c.Id == id);
-        if (contact is null) return NotFound();
+        if (contact is null)
+        {
+            TempData["Error"] = t["err.deletedByOther"];
+            return RedirectToAction(nameof(Index));
+        }
+
+        // (3.4) ให้ EF เทียบกับ RowVersion ที่หน้าฟอร์มได้ไปตอนเปิด ไม่ใช่ค่าที่เพิ่งโหลดเมื่อกี้
+        // ไม่งั้นจะไม่มีวันชนกัน เพราะเพิ่งอ่านค่าล่าสุดมา
+        db.Entry(contact).Property(c => c.RowVersion).OriginalValue = input.RowVersion;
 
         contact.FirstName = input.FirstName;
         contact.LastName = input.LastName;
@@ -281,6 +289,26 @@ public class ContactsController(AppDbContext db, IStaticText t) : Controller
         try
         {
             await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            // (3.4) มีคนบันทึกพนักงานคนนี้ไปก่อนหลังจากที่เราเปิดฟอร์ม
+            var dbValues = await ex.Entries.Single().GetDatabaseValuesAsync();
+            if (dbValues is null || dbValues.GetValue<bool>(nameof(Contact.IsDeleted)))
+            {
+                TempData["Error"] = t["err.deletedByOther"];
+                return RedirectToAction(nameof(Index));
+            }
+
+            var latest = (Contact)dbValues.ToObject();
+            await AddConcurrencyMessagesAsync(input, latest);
+
+            // ให้ฟอร์มถือ RowVersion ล่าสุด: ถ้าผู้ใช้ดูแล้วยังยืนยันกดบันทึกอีกครั้ง จะเขียนทับได้
+            input.RowVersion = latest.RowVersion;
+            ModelState.Remove(nameof(Contact.RowVersion));
+
+            await LoadLookupsAsync(id, input.TeamId);
+            return View(input);
         }
         catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex, EmailIndex))
         {
@@ -384,6 +412,39 @@ public class ContactsController(AppDbContext db, IStaticText t) : Controller
     }
 
     // ---------- helpers ----------
+
+    // (3.4) แจ้งเตือนรวม + ใต้แต่ละช่องที่ค่าในระบบตอนนี้ต่างจากที่ผู้ใช้กรอก
+    private async Task AddConcurrencyMessagesAsync(Contact input, Contact latest)
+    {
+        ModelState.AddModelError(string.Empty, t["err.concurrency"]);
+
+        void Diff(string field, object? mine, object? theirs, string? display = null)
+        {
+            if (!Equals(mine, theirs))
+                ModelState.AddModelError(field, string.Format(t["err.concurrencyCurrent"], display ?? theirs?.ToString() ?? "-"));
+        }
+
+        Diff(nameof(Contact.FirstName), input.FirstName, latest.FirstName);
+        Diff(nameof(Contact.LastName), input.LastName, latest.LastName);
+        Diff(nameof(Contact.Phone), input.Phone, latest.Phone);
+        Diff(nameof(Contact.Email), input.Email, latest.Email);
+        Diff(nameof(Contact.Salary), input.Salary, latest.Salary, latest.Salary?.ToString("N2"));
+
+        // ค่าที่เป็น Id แสดงเป็นชื่อ (ดึงเฉพาะช่องที่ต่างกันจริง)
+        if (input.TeamId != latest.TeamId)
+            Diff(nameof(Contact.TeamId), input.TeamId, latest.TeamId,
+                await db.Teams.AsNoTracking().Where(x => x.Id == latest.TeamId).Select(x => x.Name).FirstOrDefaultAsync());
+        if (input.RoleId != latest.RoleId)
+            Diff(nameof(Contact.RoleId), input.RoleId, latest.RoleId,
+                await db.Roles.AsNoTracking().Where(x => x.Id == latest.RoleId).Select(x => x.Name).FirstOrDefaultAsync());
+        if (input.SubRoleId != latest.SubRoleId)
+            Diff(nameof(Contact.SubRoleId), input.SubRoleId, latest.SubRoleId,
+                await db.SubRoles.AsNoTracking().Where(x => x.Id == latest.SubRoleId).Select(x => x.Name).FirstOrDefaultAsync());
+        if (input.ManagerId != latest.ManagerId)
+            Diff(nameof(Contact.ManagerId), input.ManagerId, latest.ManagerId,
+                await db.Contacts.AsNoTracking().Where(x => x.Id == latest.ManagerId)
+                    .Select(x => x.FirstName + " " + x.LastName).FirstOrDefaultAsync());
+    }
 
     // ตรวจว่าทีม/ตำแหน่ง/ความสัมพันธ์/หัวหน้ามีอยู่จริง และหัวหน้าไม่วนเป็นลูปกลับมาหาตัวเอง
     private async Task ValidateReferencesAsync(Contact input, int? contactId)

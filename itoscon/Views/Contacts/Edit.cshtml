@@ -10,6 +10,8 @@
 
 <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="card card-body shadow-sm" style="max-width: 760px">
     <input type="hidden" asp-for="Id" />
+    @* (3.4) ส่ง RowVersion ที่ได้ตอนเปิดฟอร์มกลับไป (ASP.NET แปลง byte[] เป็น base64 ให้) *@
+    <input type="hidden" asp-for="RowVersion" />
     <partial name="_ContactFields" model="Model" />
     <div class="mt-4 d-flex gap-2">
         <button type="submit" class="btn btn-warning">@T["btn.saveChanges"]</button>

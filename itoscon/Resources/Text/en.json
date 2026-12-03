@@ -248,5 +248,9 @@
   "field.deletedAt": "Deleted at",
   "btn.restore": "Restore",
   "msg.contactRestored": "{0} has been restored.",
-  "err.restoreEmailTaken": "Cannot restore {0} because the email {1} is used by another employee. Change that employee's email first."
+  "err.restoreEmailTaken": "Cannot restore {0} because the email {1} is used by another employee. Change that employee's email first.",
+
+  "err.concurrency": "Another user changed this employee after you opened this page. The latest saved values are shown under each field that differs. To keep your values, click save again; otherwise click cancel to discard your changes.",
+  "err.concurrencyCurrent": "Current value: {0}",
+  "err.deletedByOther": "This employee was deleted by another user. Your changes were not saved."
 }
