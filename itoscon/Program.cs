@@ -80,6 +80,7 @@ builder.Services.AddScoped<ContactService>();
 // (4.3) ตรวจรหัสผ่าน/ล็อกบัญชี; TimeProvider ให้ test เลื่อนเวลาได้โดยไม่ต้องรอ 15 นาทีจริง
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AccountService>();
+builder.Services.AddScoped<ContactImportService>(); // (4.8)
 var app = builder.Build();
 Loc.Current = app.Services.GetRequiredService<IStaticText>();
 

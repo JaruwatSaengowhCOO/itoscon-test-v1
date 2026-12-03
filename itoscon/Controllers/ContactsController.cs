@@ -10,7 +10,8 @@ namespace itoscon.Controllers;
 // (4.6) query และการบันทึกทั้งหมดอยู่ใน ContactService — controller ดูแลเฉพาะงานของ HTTP
 // (รับค่า, ModelState, TempData, เลือก View)
 [Authorize]
-public class ContactsController(ContactService contacts, AccountService accounts, IStaticText t) : Controller
+public class ContactsController(
+    ContactService contacts, AccountService accounts, ContactImportService importer, IStaticText t) : Controller
 {
     // over-posting: รับเฉพาะช่องที่อยู่ในฟอร์ม
     // IsAdmin อยู่ใน Bind แต่ controller จะทิ้งค่าที่ส่งมาถ้าคนกดไม่ใช่ Admin (4.1)
@@ -59,6 +60,36 @@ public class ContactsController(ContactService contacts, AccountService accounts
         var bytes = Csv.Build(lines.Prepend(header));
         var fileName = $"contacts-{DisplayTime.ToLocal(DateTime.UtcNow):yyyyMMdd-HHmm}.csv";
         return File(bytes, "text/csv; charset=utf-8", fileName);
+    }
+
+    // GET: /Contacts/Import  (4.8) นำเข้าพนักงานจาก CSV — เฉพาะ Admin (ตั้งเงินเดือน/หัวหน้าให้คนอื่นได้)
+    [Authorize(Policy = Policies.Admin)]
+    public IActionResult Import() => View(new ImportResult(0, 0, []));
+
+    // GET: /Contacts/ImportTemplate  ไฟล์ตัวอย่าง (UTF-8 BOM)
+    [Authorize(Policy = Policies.Admin)]
+    public IActionResult ImportTemplate() =>
+        File(ContactImportService.BuildTemplate(), "text/csv; charset=utf-8", "contacts-import-template.csv");
+
+    // POST: /Contacts/Import
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = Policies.Admin)]
+    [RequestSizeLimit(ContactImportService.MaxFileBytes + 64 * 1024)] // เผื่อส่วนหัวของ multipart
+    public async Task<IActionResult> Import(IFormFile? file)
+    {
+        if (file is null || file.Length == 0)
+            return View(new ImportResult(0, 0, [new ImportError(0, "-", null, t["import.err.empty"])]));
+        if (file.Length > ContactImportService.MaxFileBytes)
+            return View(new ImportResult(0, 0, [new ImportError(0, "-", null, t["import.err.tooLarge"])]));
+
+        using var buffer = new MemoryStream();
+        await file.CopyToAsync(buffer);
+        var result = await importer.ImportAsync(buffer.ToArray());
+        if (!result.Success) return View(result);
+
+        TempData["Message"] = string.Format(t["import.msg.done"], result.Imported);
+        return RedirectToAction(nameof(Index));
     }
 
     // GET: /Contacts/Details/5

@@ -319,5 +319,31 @@
   "btn.unlock": "ปลดล็อก",
 
   "btn.exportCsv": "ส่งออก CSV",
-  "btn.importCsv": "นำเข้า CSV"
+  "btn.importCsv": "นำเข้า CSV",
+
+  "import.title": "นำเข้าพนักงานจาก CSV",
+  "import.file": "ไฟล์ CSV (UTF-8, ไม่เกิน 2 MB / 1,000 แถว)",
+  "import.submit": "ตรวจและนำเข้า",
+  "import.template": "ดาวน์โหลดไฟล์ตัวอย่าง",
+  "import.rules.title": "รูปแบบไฟล์",
+  "import.rules.columns": "แถวแรกเป็นหัวตาราง: FirstName, LastName, Phone, Email, Password (บังคับ) และ Team, Role, SubRole, ManagerEmail, Salary (ไม่บังคับ) ใช้ชื่อไทยได้ เช่น ชื่อ, นามสกุล, อีเมล",
+  "import.rules.team": "Team ใส่ได้ทั้ง \"ทีม\", \"แผนก / ทีม\" หรือ \"ฝ่าย / แผนก / ทีม\" (ถ้าชื่อทีมซ้ำกันหลายแผนกต้องใส่แผนกด้วย)",
+  "import.rules.manager": "ManagerEmail เป็นอีเมลของคนที่มีในระบบ หรือคนในไฟล์เดียวกันก็ได้",
+  "import.rules.encoding": "บันทึกจาก Excel ด้วย \"CSV UTF-8 (Comma delimited)\" ไม่งั้นภาษาไทยจะเพี้ยน",
+  "import.rules.allOrNothing": "ตรวจทุกแถวก่อน ถ้ามีผิดแม้แต่แถวเดียวจะไม่บันทึกอะไรเลย ถ้าผ่านหมดจะบันทึกทั้งไฟล์พร้อมกัน",
+  "import.errorsSummary": "ตรวจ {0} แถว พบข้อผิดพลาด {1} จุด — ยังไม่ได้บันทึกข้อมูลใดเลย แก้ไฟล์แล้วนำเข้าใหม่",
+  "import.col.row": "แถว",
+  "import.col.column": "คอลัมน์",
+  "import.col.value": "ค่าที่ใส่",
+  "import.col.reason": "เหตุผล",
+  "import.msg.done": "นำเข้าพนักงาน {0} คนเรียบร้อยแล้ว",
+  "import.err.empty": "ไฟล์ว่างหรือไม่มีข้อมูลนอกจากหัวตาราง",
+  "import.err.tooLarge": "ไฟล์ใหญ่เกิน 2 MB",
+  "import.err.tooManyRows": "นำเข้าได้ครั้งละไม่เกิน {0} แถว",
+  "import.err.notUtf8": "ไฟล์ไม่ใช่ UTF-8 — ใน Excel เลือก Save As → \"CSV UTF-8 (Comma delimited)\"",
+  "import.err.missingColumns": "หัวตารางขาดคอลัมน์ที่บังคับ: {0}",
+  "import.err.salaryNumber": "เงินเดือนต้องเป็นตัวเลข",
+  "import.err.emailDuplicateInFile": "อีเมลซ้ำกับแถวที่ {0} ในไฟล์นี้",
+  "import.err.teamAmbiguous": "มีทีมชื่อนี้หลายแผนก ใส่เป็น \"แผนก / ทีม\" หรือ \"ฝ่าย / แผนก / ทีม\"",
+  "import.err.emailRace": "มีการเพิ่มอีเมลเดียวกันระหว่างนำเข้า ไม่ได้บันทึกข้อมูลใดเลย ลองนำเข้าใหม่อีกครั้ง"
 }

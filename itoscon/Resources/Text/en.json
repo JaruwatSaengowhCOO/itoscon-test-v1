@@ -319,5 +319,31 @@
   "btn.unlock": "Unlock",
 
   "btn.exportCsv": "Export CSV",
-  "btn.importCsv": "Import CSV"
+  "btn.importCsv": "Import CSV",
+
+  "import.title": "Import employees from CSV",
+  "import.file": "CSV file (UTF-8, up to 2 MB / 1,000 rows)",
+  "import.submit": "Validate and import",
+  "import.template": "Download template",
+  "import.rules.title": "File format",
+  "import.rules.columns": "The first row is the header: FirstName, LastName, Phone, Email, Password (required) and Team, Role, SubRole, ManagerEmail, Salary (optional). Thai header names are accepted too.",
+  "import.rules.team": "Team can be \"Team\", \"Department / Team\" or \"Division / Department / Team\" (include the department if the team name is used more than once).",
+  "import.rules.manager": "ManagerEmail is the email of an existing employee or of another row in the same file.",
+  "import.rules.encoding": "In Excel, save as \"CSV UTF-8 (Comma delimited)\" or Thai text will be garbled.",
+  "import.rules.allOrNothing": "Every row is validated first. If any row has an error nothing is saved; otherwise the whole file is saved at once.",
+  "import.errorsSummary": "Checked {0} rows and found {1} problems — nothing has been saved. Fix the file and import it again.",
+  "import.col.row": "Row",
+  "import.col.column": "Column",
+  "import.col.value": "Value",
+  "import.col.reason": "Reason",
+  "import.msg.done": "Imported {0} employees.",
+  "import.err.empty": "The file is empty or has no rows after the header.",
+  "import.err.tooLarge": "The file is larger than 2 MB.",
+  "import.err.tooManyRows": "You can import at most {0} rows at a time.",
+  "import.err.notUtf8": "The file is not UTF-8. In Excel choose Save As → \"CSV UTF-8 (Comma delimited)\".",
+  "import.err.missingColumns": "The header is missing required columns: {0}",
+  "import.err.salaryNumber": "Salary must be a number",
+  "import.err.emailDuplicateInFile": "Same email as row {0} in this file",
+  "import.err.teamAmbiguous": "Several teams have this name. Use \"Department / Team\" or \"Division / Department / Team\".",
+  "import.err.emailRace": "Someone added the same email while importing. Nothing was saved; please import again."
 }

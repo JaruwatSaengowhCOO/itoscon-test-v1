@@ -1,0 +1,69 @@
+@model itoscon.Services.ImportResult
+@inject itoscon.Services.IStaticText T
+@{
+    ViewData["Title"] = T["import.title"];
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">@T["import.title"]</h1>
+    <a asp-action="Index" class="btn btn-secondary">@T["btn.back"]</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <form asp-action="Import" method="post" enctype="multipart/form-data" class="card border-0 shadow-sm">
+            <div class="card-body">
+                <label class="form-label" for="file">@T["import.file"]</label>
+                <input id="file" name="file" type="file" accept=".csv,text/csv" class="form-control mb-3" required />
+                <button type="submit" class="btn btn-primary">@T["import.submit"]</button>
+                <a asp-action="ImportTemplate" class="btn btn-link">@T["import.template"]</a>
+            </div>
+        </form>
+    </div>
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body small">
+                <h2 class="h6">@T["import.rules.title"]</h2>
+                <ul class="mb-0">
+                    <li>@T["import.rules.columns"]</li>
+                    <li>@T["import.rules.team"]</li>
+                    <li>@T["import.rules.manager"]</li>
+                    <li>@T["import.rules.encoding"]</li>
+                    <li>@T["import.rules.allOrNothing"]</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.Errors.Count > 0)
+{
+    <div class="alert alert-danger mt-3 mb-2">
+        @string.Format(T["import.errorsSummary"], Model.RowCount, Model.Errors.Count)
+    </div>
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 6rem">@T["import.col.row"]</th>
+                        <th>@T["import.col.column"]</th>
+                        <th>@T["import.col.value"]</th>
+                        <th>@T["import.col.reason"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model.Errors)
+                    {
+                        <tr>
+                            <td>@(e.Row == 0 ? "-" : e.Row.ToString())</td>
+                            <td><code>@e.Column</code></td>
+                            <td class="text-break">@(e.Value ?? "-")</td>
+                            <td class="text-danger">@e.Message</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
