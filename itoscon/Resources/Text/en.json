@@ -234,5 +234,8 @@
   "reports.org.collapseAll": "Collapse all",
   "reports.org.noMatch": "No matching name",
   "reports.org.badgeTitle": "{0} direct reports · {1} in branch",
-  "field.No": "No."
+  "field.No": "No.",
+
+  "org.peopleCount": "{0} people",
+  "org.usedBy": "Employees using this (can be deleted when 0)"
 }

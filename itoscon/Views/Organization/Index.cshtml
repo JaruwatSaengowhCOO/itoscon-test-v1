@@ -12,8 +12,8 @@
         <span class="badge text-bg-light border">@T["org.count.division"] @Model.Divisions.Count</span>
         <span class="badge text-bg-light border">@T["org.count.department"] @Model.Departments.Count</span>
         <span class="badge text-bg-light border">@T["org.count.team"] @teamTotal</span>
-        <span class="badge text-bg-light border">@T["org.count.role"] @Model.Roles.Count</span>
-        <span class="badge text-bg-light border">@T["org.count.subRole"] @Model.SubRoles.Count</span>
+        <span class="badge text-bg-light border">@T["org.count.role"] @Model.RoleRows.Count</span>
+        <span class="badge text-bg-light border">@T["org.count.subRole"] @Model.SubRoleRows.Count</span>
     </div>
 </div>
 
@@ -132,43 +132,52 @@
             <div class="card-header bg-white fw-semibold">@T["org.section.rolesAndRelations"]</div>
             <div class="card-body">
                 <h3 class="h6 text-muted">@T["org.section.roles"]</h3>
-                @if (!Model.Roles.Any())
+                @if (!Model.RoleRows.Any())
                 {
                     <p class="text-muted small">@T["org.noRoles"]</p>
                 }
                 <div class="d-flex flex-wrap gap-2 mb-3">
-                    @foreach (var role in Model.Roles)
+                    @foreach (var role in Model.RoleRows)
                     {
                         <span class="badge text-bg-primary d-inline-flex align-items-center gap-2 py-2 px-3">
                             @role.Name
-                            <form asp-action="DeleteRole" method="post" class="d-inline"
-                                  onsubmit="return confirm(@(Json.Serialize(string.Format(T["org.confirm.deleteRole"], role.Name))));">
-                                <input type="hidden" name="id" value="@role.Id" />
-                                <button type="submit" class="btn-close btn-close-white" style="font-size:.6rem" aria-label="@T["btn.delete"]"></button>
-                            </form>
+                            <span class="badge rounded-pill text-bg-light" title="@T["org.usedBy"]">@string.Format(T["org.peopleCount"], role.UsedCount)</span>
+                            @* (2.6) ลบได้เฉพาะที่ไม่มีใครใช้ (ฝั่ง controller ก็เช็คซ้ำอีกชั้น) *@
+                            @if (role.UsedCount == 0)
+                            {
+                                <form asp-action="DeleteRole" method="post" class="d-inline"
+                                      onsubmit="return confirm(@(Json.Serialize(string.Format(T["org.confirm.deleteRole"], role.Name))));">
+                                    <input type="hidden" name="id" value="@role.Id" />
+                                    <button type="submit" class="btn-close btn-close-white" style="font-size:.6rem" aria-label="@T["btn.delete"]"></button>
+                                </form>
+                            }
                         </span>
                     }
                 </div>
 
                 <h3 class="h6 text-muted">@T["org.section.subRoles"]</h3>
-                @if (!Model.SubRoles.Any())
+                @if (!Model.SubRoleRows.Any())
                 {
                     <p class="text-muted small mb-0">@T["org.noSubRoles"]</p>
                 }
                 <div class="d-flex flex-wrap gap-2">
-                    @foreach (var sub in Model.SubRoles)
+                    @foreach (var sub in Model.SubRoleRows)
                     {
                         <span class="badge text-bg-info d-inline-flex align-items-center gap-2 py-2 px-3">
                             @sub.Name
-                            @if (sub.Role is not null)
+                            @if (sub.RoleName is not null)
                             {
-                                <small class="opacity-75">· @sub.Role.Name</small>
+                                <small class="opacity-75">· @sub.RoleName</small>
                             }
-                            <form asp-action="DeleteSubRole" method="post" class="d-inline"
-                                  onsubmit="return confirm(@(Json.Serialize(string.Format(T["org.confirm.deleteSubRole"], sub.Name))));">
-                                <input type="hidden" name="id" value="@sub.Id" />
-                                <button type="submit" class="btn-close btn-close-white" style="font-size:.6rem" aria-label="@T["btn.delete"]"></button>
-                            </form>
+                            <span class="badge rounded-pill text-bg-light" title="@T["org.usedBy"]">@string.Format(T["org.peopleCount"], sub.UsedCount)</span>
+                            @if (sub.UsedCount == 0)
+                            {
+                                <form asp-action="DeleteSubRole" method="post" class="d-inline"
+                                      onsubmit="return confirm(@(Json.Serialize(string.Format(T["org.confirm.deleteSubRole"], sub.Name))));">
+                                    <input type="hidden" name="id" value="@sub.Id" />
+                                    <button type="submit" class="btn-close btn-close-white" style="font-size:.6rem" aria-label="@T["btn.delete"]"></button>
+                                </form>
+                            }
                         </span>
                     }
                 </div>
@@ -257,7 +266,7 @@
                         <label class="form-label fw-semibold">@T["field.subRoleName"]</label>
                         <input name="name" class="form-control mb-3" maxlength="100" required placeholder="@T["field.subRolePlaceholder"]" />
                         <label class="form-label fw-semibold">@T["field.linkedRole"] <span class="text-muted small">@T["field.optional"]</span></label>
-                        <select name="roleId" class="form-select mb-1" asp-items="@(new SelectList(Model.Roles, "Id", "Name"))">
+                        <select name="roleId" class="form-select mb-1" asp-items="@(new SelectList(Model.RoleRows, "Id", "Name"))">
                             <option value="">@T["option.notLinked"]</option>
                         </select>
                         <div class="form-text mb-3">@T["org.hint.subRole"]</div>

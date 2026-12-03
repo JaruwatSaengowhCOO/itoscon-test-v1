@@ -21,9 +21,20 @@ public class OrganizationController(AppDbContext db, IStaticText t) : Controller
             Departments = await db.Departments.AsNoTracking()
                 .Include(d => d.Division)
                 .OrderBy(d => d.Division.Name).ThenBy(d => d.Name).ToListAsync(),
-            Roles = await db.Roles.AsNoTracking().OrderBy(r => r.Name).ToListAsync(),
-            SubRoles = await db.SubRoles.AsNoTracking().Include(s => s.Role)
-                .OrderBy(s => s.Name).ToListAsync()
+            // (2.6) นับคนที่ใช้แต่ละ Role/SubRole ใน query เดียว: EF แปลง db.Contacts.Count(...) ใน Select
+            // เป็น subquery (SELECT COUNT(*) ...) ฝั่ง SQL ไม่ใช่วนนับทีละแถว (N+1)
+            RoleRows = await db.Roles.AsNoTracking()
+                .OrderBy(r => r.Name)
+                .Select(r => new RoleStatRow(r.Id, r.Name, db.Contacts.Count(c => c.RoleId == r.Id)))
+                .ToListAsync(),
+            SubRoleRows = await db.SubRoles.AsNoTracking()
+                .OrderBy(s => s.Name)
+                .Select(s => new SubRoleStatRow(
+                    s.Id,
+                    s.Name,
+                    s.Role == null ? null : s.Role.Name,
+                    db.Contacts.Count(c => c.SubRoleId == s.Id)))
+                .ToListAsync()
         };
         return View(vm);
     }

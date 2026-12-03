@@ -234,5 +234,8 @@
   "reports.org.collapseAll": "ยุบทั้งหมด",
   "reports.org.noMatch": "ไม่พบชื่อที่ค้นหา",
   "reports.org.badgeTitle": "ลูกน้องตรง {0} คน · ทั้งสาย {1} คน",
-  "field.No": "ลำดับ"
+  "field.No": "ลำดับ",
+
+  "org.peopleCount": "{0} คน",
+  "org.usedBy": "จำนวนพนักงานที่ใช้อยู่ (ลบได้เมื่อเป็น 0)"
 }
