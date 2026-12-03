@@ -6,7 +6,8 @@
 | ลำดับ | branch | PR base | migration | เอกสาร |
 |---|---|---|---|---|
 | 0 | `feature/level2-reports` | `main` (หรือ `feature/level1-contact-list`) | - | งานระดับ 2 ที่ยังไม่เคย commit + แก้ subnet Docker |
-| 1 | `feature/3.1-unique-email` | `feature/level2-reports` | `AddUniqueEmailIndex` | [3.1](3.1-unique-email.md) |
+| 0.5 | `feature/2.6-org-usage-counts` | `feature/level2-reports` | - | 2.6 ที่ยังขาด: หน้าองค์กรแสดงจำนวนคนข้าง Role/SubRole + ซ่อนปุ่มลบ |
+| 1 | `feature/3.1-unique-email` | `feature/2.6-org-usage-counts` | `AddUniqueEmailIndex` | [3.1](3.1-unique-email.md) |
 | 2 | `feature/3.2-audit-timestamps` | `feature/3.1-unique-email` | `AddAuditTimestamps` | [3.2](3.2-audit-timestamps.md) |
 | 3 | `feature/3.3-soft-delete` | `feature/3.2-audit-timestamps` | `AddSoftDelete` | [3.3](3.3-soft-delete.md) |
 | 4 | `feature/3.4-concurrency` | `feature/3.3-soft-delete` | `AddContactRowVersion` | [3.4](3.4-concurrency.md) |
