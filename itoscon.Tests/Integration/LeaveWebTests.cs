@@ -201,6 +201,26 @@ public class LeaveWebTests(WebAppFixture app)
     }
 
     [Fact]
+    public async Task Approve_RequesterWithoutManager_ByAdmin_ApprovesViaHttp()
+    {
+        var (_, _, outsider) = await TeamAsync(); // outsider ไม่มีหัวหน้า
+        var outsiderClient = await LoginAsync(outsider);
+        await SubmitAsync(outsiderClient, 1, Mon.AddDays(21), Mon.AddDays(21));
+        var request = await SingleRequestAsync(outsider);
+
+        var adminClient = app.CreateClient();
+        Assert.Equal(HttpStatusCode.Redirect,
+            (await adminClient.LoginAsync(WebAppFixture.AdminEmail, WebAppFixture.AdminPassword)).StatusCode);
+        Assert.Contains(outsider.LastName, await adminClient.GetStringAsync("/Leave/Approvals"));
+
+        var response = await adminClient.PostFormAsync("/Leave/Approvals", $"/Leave/Approve/{request.Id}",
+            new Dictionary<string, string> { ["rowVersion"] = Convert.ToBase64String(request.RowVersion) });
+
+        Assert.StartsWith("/Leave/Approvals", response.Headers.Location!.OriginalString);
+        Assert.Equal(LeaveStatus.Approved, (await SingleRequestAsync(outsider)).Status);
+    }
+
+    [Fact]
     public async Task Approve_Twice_SecondClickDoesNotChangeDecision()
     {
         var (boss, staff, _) = await TeamAsync();

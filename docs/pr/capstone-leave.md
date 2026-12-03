@@ -10,7 +10,7 @@ migration: `20261203083000_AddLeaveSystem`
 |---|---|---|
 | ใบลาของฉัน + สิทธิ์คงเหลือ | `/Leave?year=2026` | ทุกคน |
 | ยื่นใบลา | `/Leave/Create` | ทุกคน |
-| อนุมัติใบลา | `/Leave/Approvals` | หัวหน้าตรง (ManagerId) — คนอื่นเปิดได้แต่ไม่เห็นใบลาของใคร |
+| อนุมัติใบลา | `/Leave/Approvals` | หัวหน้าตรง (ManagerId) และ Admin (ใบลาของคนที่ไม่มีหัวหน้า) — คนอื่นเปิดได้แต่ไม่เห็นใบลาของใคร |
 | รายงานการลา | `/Leave/Report?year=2026` | ทุกคน |
 
 ## ไฟล์
@@ -62,7 +62,14 @@ Serializable ทำให้ SQL Server ล็อกช่วงของ index 
 ถ้าปล่อยให้ model binding แปลงเอง `2027-01-04` จะกลายเป็นปี ค.ศ. 1484 → view model รับเป็น string แล้ว `LeaveService.ParseDate` แปลงด้วย `InvariantCulture`
 
 ### 3. หัวหน้าตรงเห็นและอนุมัติได้เฉพาะลูกน้องตัวเอง (ตรวจฝั่ง server)
-- กล่องอนุมัติ: `WHERE Status = รอ AND Requester.ManagerId = ฉัน` (JOIN ใน SQL)
+**ใครอนุมัติได้** (กฎเดียวกันทั้งกล่องอนุมัติ ตัวนับ และตอนกดปุ่ม)
+1. หัวหน้าตรงของผู้ขอ (`Requester.ManagerId = ฉัน`)
+2. ถ้าผู้ขอ **ไม่มีหัวหน้า** (เช่น CEO หรือหัวหน้าถูกลบ) → **Admin** คนไหนก็ได้ ยกเว้นตัวผู้ขอเอง
+   - Admin ข้ามหัวหน้าไปอนุมัติใบลาของคนที่มีหัวหน้าอยู่แล้วไม่ได้
+   - สิทธิ์ Admin อ่านจาก DB ตอนกด ไม่ใช่จาก cookie (ถ้าถูกถอด Admin ระหว่าง login อยู่ จะอนุมัติไม่ได้ทันที)
+   - ในกล่องอนุมัติมีป้าย "ไม่มีหัวหน้า" ให้รู้ว่าใบนี้มาถึง Admin เพราะอะไร
+
+- กล่องอนุมัติ: `WHERE Status = รอ AND (Requester.ManagerId = ฉัน OR (@isAdmin = 1 AND Requester.ManagerId IS NULL AND ContactId <> ฉัน))` (JOIN ใน SQL)
 - `ApproveAsync` / `RejectAsync` อ่าน `ManagerId` ของผู้ขอ **จาก DB ตอนกด** แล้วเทียบกับผู้ใช้จาก cookie
   ไม่เชื่อค่าใด ๆ จากฟอร์ม → คนอื่น (รวมถึงผู้ขอเอง) ยิง POST ตรงได้ผล 403 (`Forbid()` → หน้า AccessDenied) และใบลาไม่เปลี่ยน
 - id ของ "ตัวเอง" มาจาก claim เสมอ: ยื่นในนามคนอื่น/ตั้ง Status เองไม่ได้ เพราะ `LeaveFormViewModel` ไม่มีช่องเหล่านั้น (over-posting)
@@ -90,6 +97,7 @@ Serializable ทำให้ SQL Server ล็อกช่วงของ index 
 | ลาเกินสิทธิ์ | `Submit_OverBalance_IsRejected`, `Submit_MoreThanEntitlementInOneRequest_IsRejected` | `Submit_OverBalance_ShowsFormAndSavesNothing` |
 | วันทับกัน | `Submit_OverlappingDates_IsRejected` (5 แบบ), `Submit_SameRequestTwiceInParallel_OnlyOneIsSaved` | `Submit_OverlappingDates_ShowsFormAndKeepsOneRequest` |
 | คนที่ไม่ใช่หัวหน้าอนุมัติ | `Approve_ByNonManager_IsRejectedAndUnchanged` (คนนอก, ตัวเอง, เพื่อนร่วมทีม) | `Approve_ByNonManager_IsForbiddenAndUnchanged` |
+| ผู้ขอไม่มีหัวหน้า → Admin | `Approve_RequesterWithoutManager_ByAdmin_Succeeds`, `..._ByNonAdmin_IsRejected`, `Approve_RequesterWithManager_ByAdmin_IsRejected`, `Approve_AdminOwnRequest_IsRejected`, `Inbox_Admin_SeesRequestsOfPeopleWithoutManager_ExceptOwn`, `ManagerDeleted_PendingRequestMovesToAdmin` | `Approve_RequesterWithoutManager_ByAdmin_ApprovesViaHttp` |
 
 เพิ่มเติม: ขอบเขตสิทธิ์พอดี, ใบที่ถูกปฏิเสธคืนสิทธิ์, วันติดกันไม่นับทับ, ช่วงวันที่ผิด, ประเภทไม่มีจริง, RowVersion เก่า, กดอนุมัติ/ปฏิเสธพร้อมกัน, ยกเลิกเฉพาะของตัวเอง, รายงาน, เวลาไทย, antiforgery, over-posting, หน้าเว็บทุกหน้า
 
@@ -117,6 +125,7 @@ dotnet ef database update --project itoscon                     # ขึ้น�
 - ยังไม่มีตารางวันหยุดนักขัตฤกษ์ (นับแค่เสาร์–อาทิตย์) — ถ้าเพิ่ม ให้แก้ที่ `CountWorkingDays` ที่เดียว
 - ใบลาที่คร่อมสองเดือนนับเข้าเดือนของวันเริ่มในรายงานรายเดือน (แยกตามวันจริงต้องมีตารางปฏิทิน)
 - ลาครึ่งวันยังไม่รองรับ
-- ถ้าหัวหน้าถูกลบ ลูกน้องจะไม่มีหัวหน้า (ManagerId = null) ใบลาที่รออยู่จะไม่มีใครอนุมัติได้จนกว่าจะตั้งหัวหน้าใหม่
+- ถ้าหัวหน้าถูกลบ ลูกน้องจะไม่มีหัวหน้า (ManagerId = null) ใบลาที่รออยู่จะย้ายไปที่กล่องอนุมัติของ Admin อัตโนมัติ
+- ถ้าระบบมี Admin คนเดียวและ Admin คนนั้นไม่มีหัวหน้า ใบลาของ Admin เองจะไม่มีใครอนุมัติ (ระบบกันไม่ให้เหลือ Admin น้อยกว่า 1 คนอยู่แล้ว ให้ตั้ง Admin เพิ่มอีกคน หรือตั้งหัวหน้าให้ Admin)
 - `--remove-demo` ลบใบลาของพนักงาน demo ก่อนลบตัวพนักงาน (FK ไม่ cascade)
 - ถ้าใช้สคริปต์ข้อมูลตัวอย่าง (sample data SQL) ที่ลบพนักงานทิ้งก่อนสร้างใหม่ ต้องลบใบลาก่อน: `DELETE FROM LeaveRequests;`

@@ -32,7 +32,15 @@
                 {
                     var rowVersion = Convert.ToBase64String(r.RowVersion);
                     <tr>
-                        <td>@r.RequesterName<div class="small text-muted">@(r.Department ?? "-")</div></td>
+                        <td>
+                            @r.RequesterName
+                            @if (r.RequesterHasNoManager)
+                            {
+                                @* มาถึง Admin เพราะผู้ขอไม่มีหัวหน้า *@
+                                <span class="badge text-bg-warning ms-1">@T["leave.approvals.noManager"]</span>
+                            }
+                            <div class="small text-muted">@(r.Department ?? "-")</div>
+                        </td>
                         <td>@T["leave.type." + r.TypeCode]</td>
                         <td class="text-nowrap">@r.StartDate.ToString("dd/MM/yyyy") – @r.EndDate.ToString("dd/MM/yyyy")</td>
                         <td class="text-end">@r.WorkingDays</td>

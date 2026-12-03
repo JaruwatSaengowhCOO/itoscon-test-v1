@@ -17,9 +17,10 @@ public class LeaveServiceTests(SqlServerFixture sql) : IAsyncLifetime
     private string _cs = "";
     private readonly FakeTime _time = new(new DateTimeOffset(2027, 1, 6, 3, 0, 0, TimeSpan.Zero)); // พุธ 6 ม.ค. 10:00 น. เวลาไทย
 
-    // ผังทดสอบ: boss → staff, boss → staff2,   other ไม่มีลูกน้อง
+    // ผังทดสอบ: boss → staff, boss → staff2,   other ไม่มีลูกน้อง,   admin เป็น Admin
+    //          boss, other, admin ไม่มีหัวหน้า (ใบลาของ boss/other ไปที่ Admin)
     // xUnit สร้าง instance ใหม่ต่อ test → InitializeAsync สร้างฐานข้อมูลใหม่ให้ทุก test
-    private Contact _boss = null!, _staff = null!, _staff2 = null!, _other = null!;
+    private Contact _boss = null!, _staff = null!, _staff2 = null!, _other = null!, _admin = null!;
     private Team _team = null!;
 
     public async Task InitializeAsync()
@@ -34,7 +35,8 @@ public class LeaveServiceTests(SqlServerFixture sql) : IAsyncLifetime
 
         _boss = TestData.Person("Boss");
         _other = TestData.Person("Other");
-        db.Contacts.AddRange(_boss, _other);
+        _admin = TestData.Person("Admin", admin: true);
+        db.Contacts.AddRange(_boss, _other, _admin);
         await db.SaveChangesAsync();
 
         _staff = TestData.Person("Staff", managerId: _boss.Id);
@@ -267,6 +269,102 @@ public class LeaveServiceTests(SqlServerFixture sql) : IAsyncLifetime
         Assert.All(bossInbox, r => Assert.Equal(LeaveStatus.Pending, r.Status));
         Assert.DoesNotContain(bossInbox, r => r.RequesterName.StartsWith("Other"));
         Assert.Empty(otherInbox);
+    }
+
+    // ---------- ผู้ขอไม่มีหัวหน้า → Admin อนุมัติแทน ----------
+
+    [Fact]
+    public async Task Approve_RequesterWithoutManager_ByAdmin_Succeeds()
+    {
+        var request = await SubmitOkAsync(_boss, Sick, Mon, Mon); // boss ไม่มีหัวหน้า
+        var (db, service) = Create();
+        await using var _ = db;
+
+        var result = await service.ApproveAsync(_admin.Id, request.Id, request.RowVersion);
+
+        Assert.True(result.Ok, result.Error.ToString());
+        var saved = await db.LeaveRequests.AsNoTracking().SingleAsync(r => r.Id == request.Id);
+        Assert.Equal((LeaveStatus.Approved, (int?)_admin.Id), (saved.Status, saved.ApproverId));
+    }
+
+    [Fact]
+    public async Task Approve_RequesterWithoutManager_ByNonAdmin_IsRejected()
+    {
+        var request = await SubmitOkAsync(_boss, Sick, Mon, Mon);
+        var (db, service) = Create();
+        await using var _ = db;
+
+        // other ไม่ใช่ Admin และไม่ใช่หัวหน้าของ boss
+        var result = await service.ApproveAsync(_other.Id, request.Id, request.RowVersion);
+
+        Assert.Equal(LeaveError.NotManager, result.Error);
+    }
+
+    [Fact]
+    public async Task Approve_RequesterWithManager_ByAdmin_IsRejected()
+    {
+        // staff มีหัวหน้า (boss) แล้ว → Admin ข้ามหัวหน้าไปอนุมัติแทนไม่ได้
+        var request = await SubmitOkAsync(_staff, Sick, Mon, Mon);
+        var (db, service) = Create();
+        await using var _ = db;
+
+        var result = await service.ApproveAsync(_admin.Id, request.Id, request.RowVersion);
+
+        Assert.Equal(LeaveError.NotManager, result.Error);
+        Assert.Equal(LeaveStatus.Pending, (await db.LeaveRequests.AsNoTracking().SingleAsync(r => r.Id == request.Id)).Status);
+    }
+
+    [Fact]
+    public async Task Approve_AdminOwnRequest_IsRejected()
+    {
+        var request = await SubmitOkAsync(_admin, Sick, Mon, Mon); // Admin เองก็ไม่มีหัวหน้า
+        var (db, service) = Create();
+        await using var _ = db;
+
+        var result = await service.ApproveAsync(_admin.Id, request.Id, request.RowVersion);
+
+        Assert.Equal(LeaveError.NotManager, result.Error);
+    }
+
+    [Fact]
+    public async Task Inbox_Admin_SeesRequestsOfPeopleWithoutManager_ExceptOwn()
+    {
+        var bossRequest = await SubmitOkAsync(_boss, Sick, Mon, Mon);   // ไม่มีหัวหน้า → Admin เห็น
+        var staffRequest = await SubmitOkAsync(_staff, Sick, Mon, Mon); // มีหัวหน้า → Admin ไม่เห็น
+        var ownRequest = await SubmitOkAsync(_admin, Sick, Mon, Mon);   // ของตัวเอง → ไม่เห็น
+        var (db, service) = Create();
+        await using var _ = db;
+
+        var inbox = await service.GetInboxAsync(_admin.Id);
+        var count = await service.CountPendingForAsync(_admin.Id);
+
+        var row = Assert.Single(inbox);
+        Assert.Equal(bossRequest.Id, row.Id);
+        Assert.True(row.RequesterHasNoManager);
+        Assert.Equal(1, count);
+        Assert.DoesNotContain(inbox, r => r.Id == staffRequest.Id || r.Id == ownRequest.Id);
+        Assert.True(await service.CanApproveAsync(_admin.Id));
+        Assert.False(await service.CanApproveAsync(_other.Id));
+    }
+
+    [Fact]
+    public async Task ManagerDeleted_PendingRequestMovesToAdmin()
+    {
+        var request = await SubmitOkAsync(_staff, Sick, Mon, Mon);
+
+        // หัวหน้าถูกลบ (soft delete) → ลูกน้องไม่มีหัวหน้า (เหมือน ContactsController.DeleteConfirmed)
+        await using (var db = SqlServerFixture.CreateContext(_cs))
+        {
+            await db.Contacts.Where(c => c.ManagerId == _boss.Id)
+                .ExecuteUpdateAsync(x => x.SetProperty(c => c.ManagerId, (int?)null));
+            await db.Contacts.Where(c => c.Id == _boss.Id)
+                .ExecuteUpdateAsync(x => x.SetProperty(c => c.IsDeleted, true));
+        }
+
+        var (db2, service) = Create();
+        await using var _ = db2;
+        Assert.Contains(await service.GetInboxAsync(_admin.Id), r => r.Id == request.Id);
+        Assert.True((await service.ApproveAsync(_admin.Id, request.Id, request.RowVersion)).Ok);
     }
 
     // ---------- (C.4) กันกดซ้ำพร้อมกัน ----------

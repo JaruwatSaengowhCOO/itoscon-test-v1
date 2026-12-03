@@ -54,7 +54,8 @@ public record LeaveRow(
     LeaveStatus Status,
     string? ApproverName,
     DateTime CreatedAt,
-    byte[] RowVersion);
+    byte[] RowVersion,
+    bool RequesterHasNoManager); // true = ใบลานี้มาถึง Admin เพราะผู้ขอไม่มีหัวหน้า
 
 // รายงาน: จำนวนวันลา (อนุมัติแล้ว) ของแผนกหนึ่งในเดือนหนึ่ง
 public record DepartmentMonthRow(string? Department, int Month, int Requests, int Days);
@@ -186,13 +187,19 @@ public class LeaveService(AppDbContext db, TimeProvider time)
             .ToListAsync();
     }
 
-    // ---------- (C.3) กล่องใบลารออนุมัติของหัวหน้า ----------
-    // เห็นเฉพาะลูกน้องตรง (Requester.ManagerId = ฉัน) — JOIN ใน SQL ไม่ได้ดึงทุกใบมากรองใน C#
-    public Task<List<LeaveRow>> GetInboxAsync(int managerId) =>
-        ProjectRows(db.LeaveRequests.AsNoTracking()
-                .Where(r => r.Status == LeaveStatus.Pending && r.Requester.ManagerId == managerId)
+    // ---------- (C.3) กล่องใบลารออนุมัติ ----------
+    // ใครอนุมัติใบลาได้ (กฎเดียวกับ DecideAsync):
+    //   1. หัวหน้าตรงของผู้ขอ (Requester.ManagerId = ฉัน)
+    //   2. ผู้ขอไม่มีหัวหน้า (CEO / หัวหน้าถูกลบ) → Admin คนไหนก็ได้ ยกเว้นตัวผู้ขอเอง
+    // ทั้งหมดกรองใน SQL (JOIN) ไม่ได้ดึงทุกใบมากรองใน C#
+    public async Task<List<LeaveRow>> GetInboxAsync(int approverId)
+    {
+        var isAdmin = await IsAdminAsync(approverId);
+        return await ProjectRows(PendingFor(approverId, isAdmin)
+                .AsNoTracking()
                 .OrderBy(r => r.StartDate).ThenBy(r => r.Id))
             .ToListAsync();
+    }
 
     // ใบลาที่หัวหน้าตัดสินไปแล้วล่าสุด (ให้เห็นว่ากดอะไรไป)
     public Task<List<LeaveRow>> GetDecidedByAsync(int managerId, int take = 20) =>
@@ -202,11 +209,22 @@ public class LeaveService(AppDbContext db, TimeProvider time)
                 .Take(take))
             .ToListAsync();
 
-    public Task<bool> HasSubordinatesAsync(int managerId) =>
-        db.Contacts.AnyAsync(c => c.ManagerId == managerId);
+    // มีหน้าที่อนุมัติใบลาไหม: มีลูกน้อง หรือเป็น Admin (รับใบลาของคนที่ไม่มีหัวหน้า)
+    public async Task<bool> CanApproveAsync(int approverId) =>
+        await db.Contacts.AnyAsync(c => c.ManagerId == approverId) || await IsAdminAsync(approverId);
 
-    public Task<int> CountPendingForAsync(int managerId) =>
-        db.LeaveRequests.CountAsync(r => r.Status == LeaveStatus.Pending && r.Requester.ManagerId == managerId);
+    public async Task<int> CountPendingForAsync(int approverId) =>
+        await PendingFor(approverId, await IsAdminAsync(approverId)).CountAsync();
+
+    // สิทธิ์ Admin อ่านจาก DB ไม่ใช่จาก cookie: ถ้าถูกถอด Admin ระหว่างที่ยัง login อยู่ จะอนุมัติไม่ได้ทันที
+    private Task<bool> IsAdminAsync(int contactId) =>
+        db.Contacts.AnyAsync(c => c.Id == contactId && c.IsAdmin);
+
+    // ใบลาที่รอ "ฉัน" อนุมัติ (ใช้ทั้งกล่องอนุมัติและตัวนับ)
+    private IQueryable<LeaveRequest> PendingFor(int approverId, bool isAdmin) =>
+        db.LeaveRequests.Where(r => r.Status == LeaveStatus.Pending
+            && (r.Requester.ManagerId == approverId
+                || (isAdmin && r.Requester.ManagerId == null && r.ContactId != approverId)));
 
     // ---------- (C.3 + C.4) อนุมัติ / ปฏิเสธ ----------
     // rowVersion = ค่าที่หน้ากล่องอนุมัติได้ไปตอนเปิด (ซ่อนอยู่ในฟอร์ม)
@@ -233,7 +251,10 @@ public class LeaveService(AppDbContext db, TimeProvider time)
                 .Where(c => c.Id == request.ContactId)
                 .Select(c => c.ManagerId)
                 .FirstOrDefaultAsync();
-            if (requesterManagerId != managerId) return new LeaveResult(LeaveError.NotManager);
+            var allowed = requesterManagerId == managerId
+                          // ผู้ขอไม่มีหัวหน้า → Admin อนุมัติแทน แต่อนุมัติใบลาของตัวเองไม่ได้
+                          || (requesterManagerId == null && request.ContactId != managerId && await IsAdminAsync(managerId));
+            if (!allowed) return new LeaveResult(LeaveError.NotManager);
 
             if (request.Status != LeaveStatus.Pending) return new LeaveResult(LeaveError.NotPending);
 
@@ -342,5 +363,6 @@ public class LeaveService(AppDbContext db, TimeProvider time)
             r.Status,
             r.Approver == null ? null : r.Approver.FirstName + " " + r.Approver.LastName,
             r.CreatedAt,
-            r.RowVersion));
+            r.RowVersion,
+            r.Requester.ManagerId == null));
 }

@@ -16,7 +16,7 @@ public class LeaveController(LeaveService leaves, IStaticText t) : Controller
         if (User.UserId() is not int me) return Challenge();
         var y = ValidYear(year) ?? leaves.Today().Year;
 
-        var isManager = await leaves.HasSubordinatesAsync(me);
+        var isManager = await leaves.CanApproveAsync(me); // มีลูกน้อง หรือเป็น Admin
         return View(new LeaveIndexViewModel
         {
             Year = y,
@@ -80,8 +80,8 @@ public class LeaveController(LeaveService leaves, IStaticText t) : Controller
         return RedirectToAction(nameof(Index), new { year });
     }
 
-    // GET: /Leave/Approvals  กล่องใบลารออนุมัติของลูกน้องตรง
-    // ใครก็เปิดได้ แต่จะเห็นเฉพาะใบลาของลูกน้องตัวเอง (ไม่มีลูกน้อง = ว่าง)
+    // GET: /Leave/Approvals  กล่องใบลารออนุมัติ: ของลูกน้องตรง + (ถ้าเป็น Admin) ของคนที่ไม่มีหัวหน้า
+    // ใครก็เปิดได้ แต่จะเห็นเฉพาะใบลาที่ตัวเองมีสิทธิ์อนุมัติ (ไม่มี = ว่าง)
     public async Task<IActionResult> Approvals()
     {
         if (User.UserId() is not int me) return Challenge();
@@ -126,7 +126,7 @@ public class LeaveController(LeaveService leaves, IStaticText t) : Controller
         if (User.UserId() is not int me) return Challenge();
         var result = await decide(me);
 
-        // (C.3) ไม่ใช่หัวหน้าตรงของผู้ขอ → 403 (ไม่บอกรายละเอียดใบลาของคนอื่น)
+        // (C.3) ไม่ใช่หัวหน้าตรงของผู้ขอ (และไม่ใช่กรณี Admin รับแทน) → 403 ไม่บอกรายละเอียดใบลาของคนอื่น
         if (result.Error == LeaveError.NotManager) return Forbid();
         if (result.Error == LeaveError.NotFound) return NotFound();
 
