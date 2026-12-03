@@ -1,5 +1,6 @@
 ﻿using itoscon.Models;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace itoscon.Data;
 
@@ -12,7 +13,8 @@ public static class DbInitializer
         var email = config["InitialAdmin:Email"];
         var password = config["InitialAdmin:Password"];
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password)) return;
-        if (db.Contacts.Any()) return;
+        // นับรวมคนที่ถูกลบ (soft delete) ด้วย: "ตารางว่าง" จริง ๆ เท่านั้นถึงจะสร้าง admin
+        if (db.Contacts.IgnoreQueryFilters().Any()) return;
 
         var admin = new Contact
         {

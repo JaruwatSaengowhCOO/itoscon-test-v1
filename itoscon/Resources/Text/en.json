@@ -239,5 +239,14 @@
   "org.peopleCount": "{0} people",
   "org.usedBy": "Employees using this (can be deleted when 0)",
   "field.createdAt": "Created",
-  "field.updatedAt": "Last updated"
+  "field.updatedAt": "Last updated",
+
+  "contacts.deletedTitle": "Deleted employees",
+  "contacts.deletedHint": "These people are hidden from every page and cannot sign in. Click \"Restore\" to bring them back (previous manager/subordinate links are not restored).",
+  "contacts.deletedEmpty": "No deleted employees",
+  "contacts.deleteSoftHint": "The record will be hidden and unable to sign in, but can be restored from \"Deleted employees\". Their subordinates will have no manager.",
+  "field.deletedAt": "Deleted at",
+  "btn.restore": "Restore",
+  "msg.contactRestored": "{0} has been restored.",
+  "err.restoreEmailTaken": "Cannot restore {0} because the email {1} is used by another employee. Change that employee's email first."
 }

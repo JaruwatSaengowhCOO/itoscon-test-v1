@@ -224,7 +224,8 @@ public class ContactsController(AppDbContext db, IStaticText t) : Controller
     // GET: /Contacts/Edit/5
     public async Task<IActionResult> Edit(int id)
     {
-        var contact = await db.Contacts.FindAsync(id);
+        // อ่านอย่างเดียวเพื่อแสดงฟอร์ม จึงไม่ต้องให้ EF ติดตาม (query filter ทำให้คนที่ถูกลบได้ 404)
+        var contact = await db.Contacts.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id);
         if (contact is null) return NotFound();
 
         contact.Password = string.Empty; // ไม่ส่ง hash ออกไปที่หน้าเว็บ
@@ -262,7 +263,7 @@ public class ContactsController(AppDbContext db, IStaticText t) : Controller
             return View(input);
         }
 
-        var contact = await db.Contacts.FindAsync(id);
+        var contact = await db.Contacts.FirstOrDefaultAsync(c => c.Id == id);
         if (contact is null) return NotFound();
 
         contact.FirstName = input.FirstName;
@@ -310,16 +311,76 @@ public class ContactsController(AppDbContext db, IStaticText t) : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        var contact = await db.Contacts.FindAsync(id);
+        var contact = await db.Contacts.FirstOrDefaultAsync(c => c.Id == id);
         if (contact is not null)
         {
-            // ลูกน้องที่มีหัวหน้าคนนี้จะถูกตั้งหัวหน้าเป็นว่าง (ClientSetNull: ต้องโหลดลูกน้องให้ EF ติดตามก่อนลบ)
-            await db.Contacts.Where(c => c.ManagerId == id).LoadAsync();
-            db.Contacts.Remove(contact);
+            // (3.3) soft delete: ไม่ลบแถวจริง แค่ทำเครื่องหมาย แล้ว query filter จะซ่อนให้เอง
+            contact.IsDeleted = true;
+            contact.DeletedAt = DateTime.UtcNow;
+
+            // ลูกน้องของคนนี้กลายเป็นไม่มีหัวหน้า (เหมือนตอนลบจริง) ไม่งั้นจะชี้ไปหาคนที่มองไม่เห็น
+            // และหลุดออกจากผังองค์กร — บันทึกพร้อมกันใน SaveChanges เดียว (transaction เดียว)
+            var subordinates = await db.Contacts.Where(c => c.ManagerId == id).ToListAsync();
+            foreach (var sub in subordinates) sub.ManagerId = null;
+
             await db.SaveChangesAsync();
             TempData["Message"] = string.Format(t["msg.contactDeleted"], $"{contact.FirstName} {contact.LastName}");
         }
         return RedirectToAction(nameof(Index));
+    }
+
+    // GET: /Contacts/Deleted  (3.3) รายชื่อคนที่ถูกลบ เพื่อกู้คืน
+    public async Task<IActionResult> Deleted()
+    {
+        var items = await db.Contacts.IgnoreQueryFilters().AsNoTracking()
+            .Where(c => c.IsDeleted)
+            .OrderByDescending(c => c.DeletedAt)
+            .Select(c => new DeletedContactItem(
+                c.Id,
+                c.FirstName + " " + c.LastName,
+                c.Email,
+                c.Team == null ? null : c.Team.Name,
+                c.DeletedAt))
+            .ToListAsync();
+        return View(items);
+    }
+
+    // POST: /Contacts/Restore/5  (3.3)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Restore(int id)
+    {
+        var contact = await db.Contacts.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(c => c.Id == id && c.IsDeleted);
+        if (contact is null) return NotFound();
+
+        var name = $"{contact.FirstName} {contact.LastName}";
+
+        // ระหว่างที่ถูกลบ อาจมีคนใหม่ใช้อีเมลนี้ไปแล้ว (index อนุญาตเพราะนับเฉพาะคนที่ยังไม่ถูกลบ)
+        if (await db.Contacts.AnyAsync(c => c.Email == contact.Email))
+        {
+            TempData["Error"] = string.Format(t["err.restoreEmailTaken"], name, contact.Email);
+            return RedirectToAction(nameof(Deleted));
+        }
+
+        // หัวหน้าเดิมอาจถูกลบไปแล้ว: ปล่อยว่างไว้ ไม่ให้ชี้ไปหาคนที่มองไม่เห็น
+        if (contact.ManagerId is int managerId && !await db.Contacts.AnyAsync(c => c.Id == managerId))
+            contact.ManagerId = null;
+
+        contact.IsDeleted = false;
+        contact.DeletedAt = null;
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex, EmailIndex))
+        {
+            TempData["Error"] = string.Format(t["err.restoreEmailTaken"], name, contact.Email);
+            return RedirectToAction(nameof(Deleted));
+        }
+
+        TempData["Message"] = string.Format(t["msg.contactRestored"], name);
+        return RedirectToAction(nameof(Deleted));
     }
 
     // ---------- helpers ----------

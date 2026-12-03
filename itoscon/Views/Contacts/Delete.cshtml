@@ -8,7 +8,8 @@
 <h1 class="h3 mb-3">@T["contacts.delete"]</h1>
 
 <div class="card card-body shadow-sm" style="max-width: 560px">
-    <p class="mb-3">@T["contacts.deleteConfirm"] <strong>@Model.FirstName @Model.LastName</strong></p>
+    <p class="mb-2">@T["contacts.deleteConfirm"] <strong>@Model.FirstName @Model.LastName</strong></p>
+    <p class="text-muted small mb-3">@T["contacts.deleteSoftHint"]</p>
 
     @if (isSelf)
     {

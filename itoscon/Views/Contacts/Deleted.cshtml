@@ -1,0 +1,65 @@
+@model List<itoscon.Models.DeletedContactItem>
+@inject itoscon.Services.IStaticText T
+@{
+    ViewData["Title"] = T["contacts.deletedTitle"];
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">@T["contacts.deletedTitle"]</h1>
+    <a asp-action="Index" class="btn btn-secondary">@T["btn.back"]</a>
+</div>
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @message
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@T["btn.close"]"></button>
+    </div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @error
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@T["btn.close"]"></button>
+    </div>
+}
+
+<p class="text-muted small">@T["contacts.deletedHint"]</p>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>@T["field.fullName"]</th>
+                    <th>@T["field.email"]</th>
+                    <th>@T["field.team"]</th>
+                    <th>@T["field.deletedAt"]</th>
+                    <th class="text-end">@T["table.actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-5">@T["contacts.deletedEmpty"]</td>
+                    </tr>
+                }
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@c.FullName</td>
+                        <td>@c.Email</td>
+                        <td>@(c.TeamName ?? "-")</td>
+                        <td>@(c.DeletedAt is DateTime d ? itoscon.Services.DisplayTime.Format(d) : "-")</td>
+                        <td class="text-end">
+                            <form asp-action="Restore" asp-route-id="@c.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-success">@T["btn.restore"]</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

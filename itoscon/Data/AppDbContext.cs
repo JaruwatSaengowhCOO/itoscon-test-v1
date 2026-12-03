@@ -21,7 +21,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(c => c.Password).HasMaxLength(256);
             // (3.1) อีเมลห้ามซ้ำที่ระดับฐานข้อมูล — กันกรณี 2 request ผ่านการเช็คใน controller พร้อมกัน
             // collation ของ SQL Server ปกติไม่สนตัวพิมพ์เล็ก/ใหญ่ จึงกัน A@x.com กับ a@x.com ด้วย
-            e.HasIndex(c => c.Email).IsUnique();
+            // (3.3) นับเฉพาะคนที่ยังไม่ถูกลบ: คนที่ถูกลบไปแล้วไม่กันอีเมลนี้ให้คนใหม่ใช้ (filtered unique index)
+            e.HasIndex(c => c.Email).IsUnique().HasFilter("[IsDeleted] = 0");
+
+            // (3.3) ทุก query ของ Contacts จะได้ WHERE IsDeleted = 0 อัตโนมัติ
+            // ใช้ IgnoreQueryFilters() เมื่อต้องการเห็นคนที่ถูกลบ (หน้ากู้คืน)
+            // ข้อควรระวัง: SQL ดิบ (SqlQuery / FromSql ที่ไม่ได้เริ่มจาก DbSet) ไม่ได้ filter ให้ ต้องเขียน IsDeleted = 0 เอง
+            e.HasQueryFilter(c => !c.IsDeleted);
             e.HasOne(c => c.Team).WithMany().HasForeignKey(c => c.TeamId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(c => c.Role).WithMany().HasForeignKey(c => c.RoleId).OnDelete(DeleteBehavior.SetNull);
             // ห้ามลบความสัมพันธ์ที่ยังมีพนักงานใช้อยู่

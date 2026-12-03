@@ -59,6 +59,10 @@ public class Contact : IAuditable
     [LRange(0, 1000000000, ErrorMessage = "err.salaryRange")]
     public decimal? Salary { get; set; }
 
+    // (3.3) ลบแบบ soft delete: แถวยังอยู่ใน DB แต่ global query filter ซ่อนไว้ทุก query
+    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAt { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }

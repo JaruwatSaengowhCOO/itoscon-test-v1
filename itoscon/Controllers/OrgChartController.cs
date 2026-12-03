@@ -29,12 +29,12 @@ public class OrgChartController(AppDbContext db) : Controller
                 WITH tree AS (
                     SELECT c.Id, c.FirstName + ' ' + c.LastName AS Name, c.ManagerId, c.RoleId, 0 AS Depth
                     FROM Contacts AS c
-                    WHERE c.Id = {rootId!.Value}
+                    WHERE c.Id = {rootId!.Value} AND c.IsDeleted = 0  -- (3.3) SQL ดิบต้องกรองคนที่ถูกลบเอง
                     UNION ALL
                     SELECT c.Id, c.FirstName + ' ' + c.LastName, c.ManagerId, c.RoleId, t.Depth + 1
                     FROM Contacts AS c
                     INNER JOIN tree AS t ON c.ManagerId = t.Id
-                    WHERE t.Depth < 50
+                    WHERE t.Depth < 50 AND c.IsDeleted = 0
                 )
                 SELECT t.Id, t.Name, t.ManagerId, r.Name AS RoleName, t.Depth
                 FROM tree AS t

@@ -13,7 +13,10 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h1 class="h3 mb-0">@T["contacts.title"]</h1>
-    <a asp-action="Create" class="btn btn-primary">@T["btn.addContact"]</a>
+    <div class="d-flex gap-2">
+        <a asp-action="Deleted" class="btn btn-outline-secondary">@T["contacts.deletedTitle"]</a>
+        <a asp-action="Create" class="btn btn-primary">@T["btn.addContact"]</a>
+    </div>
 </div>
 
 @if (TempData["Message"] is string message)

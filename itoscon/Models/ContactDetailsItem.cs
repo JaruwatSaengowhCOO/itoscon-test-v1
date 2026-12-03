@@ -29,3 +29,6 @@ public record ContactDetailsItem(
 public record SubordinateItem(int Id, string FullName, string? RoleName);
 
 public record ContactDetailsViewModel(ContactDetailsItem Contact, List<SubordinateItem> Subordinates);
+
+// (3.3) แถวในหน้ารายชื่อคนที่ถูกลบ
+public record DeletedContactItem(int Id, string FullName, string Email, string? TeamName, DateTime? DeletedAt);

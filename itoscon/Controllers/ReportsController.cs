@@ -54,6 +54,7 @@ public class ReportsController(AppDbContext db) : Controller
                 INNER JOIN Departments AS dp ON dp.Id = tm.DepartmentId
                 INNER JOIN Divisions AS dv ON dv.Id = dp.DivisionId
                 WHERE c.Salary IS NOT NULL
+                  AND c.IsDeleted = 0  -- (3.3) SQL ดิบไม่ได้ global query filter ต้องกรองเอง
             ) AS ranked
             WHERE ranked.RowNo <= 5
             ORDER BY ranked.DivisionName, ranked.RowNo

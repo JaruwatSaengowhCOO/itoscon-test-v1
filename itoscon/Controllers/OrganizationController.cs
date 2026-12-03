@@ -216,6 +216,14 @@ public class OrganizationController(AppDbContext db, IStaticText t) : Controller
         if (await db.Contacts.AnyAsync(c => c.SubRoleId == id))
             return Fail(string.Format(t["err.subRoleInUse"], item.Name));
 
+        // (3.3) คนที่ถูกลบ (soft delete) ยังผูก SubRole อยู่ใน DB และ FK เป็น Restrict
+        // ปลดออกก่อน ไม่งั้นการลบจะล้มทั้งที่หน้าจอบอกว่าไม่มีใครใช้
+        await db.Contacts.IgnoreQueryFilters()
+            .Where(c => c.IsDeleted && c.SubRoleId == id)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(c => c.SubRoleId, (int?)null)
+                .SetProperty(c => c.UpdatedAt, DateTime.UtcNow));
+
         db.SubRoles.Remove(item);
         await db.SaveChangesAsync();
         return Done(string.Format(t["msg.subRoleDeleted"], item.Name));

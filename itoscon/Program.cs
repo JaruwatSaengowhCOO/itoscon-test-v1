@@ -31,6 +31,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.AccessDeniedPath = "/Authent/Login";
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
+        // (3.3) เตะคนที่ถูกลบออกจากระบบ แม้ cookie ยังไม่หมดอายุ
+        options.Events.OnValidatePrincipal = ActiveUserCheck.ValidateAsync;
 
         options.Cookie.HttpOnly = true;      // JavaScript เข้าถึง cookie ไม่ได้
         options.Cookie.SameSite = SameSiteMode.Lax;
