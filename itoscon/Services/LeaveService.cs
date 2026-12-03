@@ -67,6 +67,8 @@ public record OnLeaveCount(string? Department, int People);
 // ---------- (C.2–C.5) ระบบการลา ----------
 public class LeaveService(AppDbContext db, TimeProvider time)
 {
+    public const int MinYear = 2000, MaxYear = 2100;
+
     // วันนี้ตามเวลาไทย (server ใน Docker เป็น UTC — ตี 1 เวลาไทยยังเป็นเมื่อวานใน UTC)
     public DateOnly Today() => DateOnly.FromDateTime(DisplayTime.ToLocal(time.GetUtcNow().UtcDateTime));
 
@@ -121,6 +123,9 @@ public class LeaveService(AppDbContext db, TimeProvider time)
     // ---------- (C.2) ยื่นใบลา ----------
     public async Task<LeaveResult> SubmitAsync(int contactId, LeaveInput input)
     {
+        // ปีที่ยอมรับ: กันค่าสุดขั้วจากฟอร์มที่ถูกแก้ (เช่น 9999-12-31 ทำให้ AddDays ล้นแล้วเกิด error 500)
+        if (input.StartDate.Year is < MinYear or > MaxYear || input.EndDate.Year is < MinYear or > MaxYear)
+            return new(LeaveError.InvalidRange);
         if (input.EndDate < input.StartDate) return new(LeaveError.InvalidRange);
         if (input.StartDate.Year != input.EndDate.Year) return new(LeaveError.CrossYear);
 

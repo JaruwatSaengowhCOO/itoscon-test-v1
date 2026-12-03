@@ -450,6 +450,13 @@ public class ContactService(AppDbContext db)
         var subordinates = await db.Contacts.Where(c => c.ManagerId == id).ToListAsync();
         foreach (var sub in subordinates) sub.ManagerId = null;
 
+        // (capstone) ใบลาที่ยังรออนุมัติของคนที่ถูกลบ → ยกเลิก ไม่ให้ค้างอยู่ในกล่องอนุมัติ
+        // (ใบที่อนุมัติแล้วเก็บไว้เป็นประวัติ) — อยู่ใน SaveChanges เดียวกัน ถ้าล้มก็ไม่มีอะไรถูกบันทึก
+        var pendingLeaves = await db.LeaveRequests
+            .Where(r => r.ContactId == id && r.Status == LeaveStatus.Pending)
+            .ToListAsync();
+        foreach (var leave in pendingLeaves) leave.Status = LeaveStatus.Cancelled;
+
         await db.SaveChangesAsync();
         return $"{contact.FirstName} {contact.LastName}";
     }

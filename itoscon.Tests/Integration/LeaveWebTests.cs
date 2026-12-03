@@ -118,6 +118,19 @@ public class LeaveWebTests(WebAppFixture app)
     }
 
     [Fact]
+    public async Task Submit_ExtremeDate_ShowsErrorInsteadOfCrashing()
+    {
+        var (_, staff, _) = await TeamAsync();
+        var client = await LoginAsync(staff);
+
+        var response = await SubmitAsync(client, 1, new DateOnly(9999, 12, 31), new DateOnly(9999, 12, 31));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode); // ฟอร์มพร้อมข้อความ ไม่ใช่ 500
+        await using var db = app.CreateDb();
+        Assert.False(await db.LeaveRequests.AnyAsync(r => r.ContactId == staff.Id));
+    }
+
+    [Fact]
     public async Task Submit_WithoutAntiforgeryToken_IsRejected()
     {
         var (_, staff, _) = await TeamAsync();

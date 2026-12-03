@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using itoscon.Services;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace itoscon.Models;
 
@@ -23,9 +24,9 @@ public class LeaveFormViewModel
     [LStringLength(500, ErrorMessage = "leave.err.reasonLength")]
     public string? Reason { get; set; }
 
-    // สำหรับแสดงผล (ไม่ได้รับจากฟอร์ม)
-    public List<LeaveType> Types { get; set; } = [];
-    public List<LeaveBalance> Balances { get; set; } = [];
+    // สำหรับแสดงผลเท่านั้น: [BindNever] ไม่ให้ model binding รับค่าจากฟอร์ม (เติมจาก DB ทุกครั้ง)
+    [BindNever] public List<LeaveType> Types { get; set; } = [];
+    [BindNever] public List<LeaveBalance> Balances { get; set; } = [];
 }
 
 public class LeaveIndexViewModel

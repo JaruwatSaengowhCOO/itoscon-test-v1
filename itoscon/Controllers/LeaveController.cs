@@ -173,5 +173,5 @@ public class LeaveController(LeaveService leaves, IStaticText t) : Controller
         _ => "leave.err.generic"
     };
 
-    private static int? ValidYear(int? year) => year is >= 2000 and <= 2100 ? year : null;
+    private static int? ValidYear(int? year) => year is >= LeaveService.MinYear and <= LeaveService.MaxYear ? year : null;
 }

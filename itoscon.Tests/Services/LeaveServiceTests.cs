@@ -177,6 +177,8 @@ public class LeaveServiceTests(SqlServerFixture sql) : IAsyncLifetime
     [InlineData("2027-01-08", "2027-01-04", LeaveError.InvalidRange)]
     [InlineData("2027-12-31", "2028-01-03", LeaveError.CrossYear)]
     [InlineData("2027-01-09", "2027-01-10", LeaveError.NoWorkingDays)]
+    [InlineData("9999-12-31", "9999-12-31", LeaveError.InvalidRange)] // เคยทำให้ AddDays ล้น → 500
+    [InlineData("1999-01-04", "1999-01-04", LeaveError.InvalidRange)]
     public async Task Submit_InvalidPeriod_IsRejected(string start, string end, LeaveError expected)
     {
         var (db, service) = Create();
@@ -438,6 +440,32 @@ public class LeaveServiceTests(SqlServerFixture sql) : IAsyncLifetime
         var fresh = await db.LeaveRequests.AsNoTracking().SingleAsync(r => r.Id == request.Id);
         Assert.Equal(LeaveStatus.Cancelled, fresh.Status);
         Assert.Equal(LeaveError.NotPending, (await service.ApproveAsync(_boss.Id, request.Id, fresh.RowVersion)).Error);
+    }
+
+    // ---------- ลบพนักงาน ----------
+
+    [Fact]
+    public async Task SoftDeleteEmployee_CancelsPendingButKeepsApproved()
+    {
+        var approved = await SubmitOkAsync(_staff2, Sick, Mon, Mon);
+        var pending = await SubmitOkAsync(_staff2, Sick, Mon.AddDays(1), Mon.AddDays(1));
+        await using (var db = SqlServerFixture.CreateContext(_cs))
+        {
+            Assert.True((await new LeaveService(db, _time).ApproveAsync(_boss.Id, approved.Id, approved.RowVersion)).Ok);
+        }
+
+        await using (var db = SqlServerFixture.CreateContext(_cs))
+        {
+            Assert.NotNull(await new ContactService(db).SoftDeleteAsync(_staff2.Id));
+        }
+
+        await using var check = SqlServerFixture.CreateContext(_cs);
+        var statuses = await check.LeaveRequests.IgnoreQueryFilters().AsNoTracking()
+            .Where(r => r.ContactId == _staff2.Id)
+            .ToDictionaryAsync(r => r.Id, r => r.Status);
+        Assert.Equal(LeaveStatus.Approved, statuses[approved.Id]);
+        Assert.Equal(LeaveStatus.Cancelled, statuses[pending.Id]);
+        Assert.Empty(await new LeaveService(check, _time).GetInboxAsync(_boss.Id));
     }
 
     // ---------- (C.5) รายงาน ----------
