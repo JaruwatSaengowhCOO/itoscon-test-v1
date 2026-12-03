@@ -166,6 +166,14 @@ app.MapControllerRoute(
     pattern: "{controller=Authent}/{action=Login}/{id?}")
     .WithStaticAssets();
 
+// ใส่แค่ชื่อ controller (/Leave, /Contacts) → ไปที่ Index
+// route แรกตั้ง action เริ่มต้นเป็น Login ทำให้ /Leave กลายเป็น Leave/Login ซึ่งไม่มี → 404
+// route นี้มาทีหลัง จึงไม่กระทบ "/" (ยังเป็นหน้า Login) และลิงก์ที่ระบบสร้างยังเหมือนเดิม
+app.MapControllerRoute(
+    name: "controllerIndex",
+    pattern: "{controller}/{action=Index}/{id?}")
+    .WithStaticAssets();
+
 app.Run();
 
 // (4.5) ให้ WebApplicationFactory<Program> ในโปรเจกต์ itoscon.Tests อ้างถึงคลาส Program ได้
