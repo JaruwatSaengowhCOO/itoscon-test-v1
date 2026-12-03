@@ -1,4 +1,4 @@
-﻿@model itoscon.Models.ContactDetailsViewModel
+@model itoscon.Models.ContactDetailsViewModel
 @inject itoscon.Services.IStaticText T
 @{
     ViewData["Title"] = T["contacts.details"];
@@ -67,13 +67,24 @@
                     </dd>
 
                     <dt class="col-sm-4">@T["field.salary"]</dt>
-                    <dd class="col-sm-8">@(c.Salary.HasValue ? c.Salary.Value.ToString("N2") : "-")</dd>
+                    <dd class="col-sm-8">
+                        @if (!c.CanSeeSalary)
+                        {
+                            <span class="text-muted">@T["salary.hidden"]</span> <small class="text-muted">(@T["salary.hiddenHint"])</small>
+                        }
+                        else
+                        {
+                            @(c.Salary.HasValue ? c.Salary.Value.ToString("N2") : "-")
+                        }
+                    </dd>
                 </dl>
             </div>
         </div>
     </div>
 
-    <!-- (3.6) ประวัติเงินเดือน -->
+    <!-- (3.6) ประวัติเงินเดือน — (4.2) แสดงเฉพาะคนที่มีสิทธิ์เห็นเงินเดือนของพนักงานคนนี้ -->
+    @if (c.CanSeeSalary)
+    {
     <div class="col-12">
         <div class="card border-0 shadow-sm">
             <div class="card-body">
@@ -124,6 +135,7 @@
             </div>
         </div>
     </div>
+    }
 
     <!-- ลูกน้องตรง -->
     <div class="col-12">

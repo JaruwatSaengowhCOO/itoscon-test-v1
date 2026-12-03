@@ -25,7 +25,7 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
         vm.PageSize = vm.PageSize is 10 or 25 or 50 ? vm.PageSize : 10;
         vm.Search = vm.Search?.Trim();
 
-        var page = await contacts.GetPageAsync(vm.ToFilter(), Math.Max(1, vm.Page), vm.PageSize);
+        var page = await contacts.GetPageAsync(vm.ToFilter(), Math.Max(1, vm.Page), vm.PageSize, await SalaryScopeAsync());
         vm.Items = page.Items;
         vm.TotalCount = page.TotalCount;
         vm.Page = page.Page;
@@ -37,15 +37,14 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
     // GET: /Contacts/Details/5
     public async Task<IActionResult> Details(int id)
     {
-        var model = await contacts.GetDetailsAsync(id);
+        var model = await contacts.GetDetailsAsync(id, await SalaryScopeAsync());
         return model is null ? NotFound() : View(model);
     }
 
     // GET: /Contacts/Create
     public async Task<IActionResult> Create()
     {
-        ViewData["ShowPassword"] = true;
-        ViewData["CanSetAdmin"] = User.IsAdmin();
+        SetCreatePermissions();
         await LoadLookupsAsync(null, null);
         return View(new Contact());
     }
@@ -55,10 +54,13 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind(CreateBind)] Contact contact)
     {
-        ViewData["ShowPassword"] = true;
-        ViewData["CanSetAdmin"] = User.IsAdmin();
+        SetCreatePermissions();
         contact.Email = (contact.Email ?? string.Empty).Trim();
-        if (!User.IsAdmin()) contact.IsAdmin = false; // (4.1) คนทั่วไปสร้าง Admin ไม่ได้ แม้จะแก้ฟอร์มส่งมาเอง
+        if (!User.IsAdmin())
+        {
+            contact.IsAdmin = false; // (4.1) คนทั่วไปสร้าง Admin ไม่ได้ แม้จะแก้ฟอร์มส่งมาเอง
+            contact.Salary = null;   // (4.2) ตั้งเงินเดือนได้เฉพาะ Admin
+        }
 
         if (ModelState.IsValid && await contacts.IsEmailTakenAsync(contact.Email))
             ModelState.AddModelError(nameof(Contact.Email), t["err.emailDuplicate"]);
@@ -88,6 +90,9 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
         if (contact is null) return NotFound();
         if (!CanEdit(contact)) return Forbid();
 
+        // (4.2) ไม่ส่งเงินเดือนที่ไม่มีสิทธิ์เห็นออกไปในฟอร์ม
+        if (!(await SalaryScopeAsync()).CanSee(id)) contact.Salary = null;
+
         SetEditPermissions(id);
         await LoadLookupsAsync(id, contact.TeamId);
         return View(contact);
@@ -111,6 +116,11 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
 
         var perms = SetEditPermissions(id);
         input.Email = (input.Email ?? string.Empty).Trim();
+
+        // (4.2) ช่องที่ไม่มีสิทธิ์แก้: ใช้ค่าเดิมจาก DB แทนค่าที่ฟอร์มส่งมา (และไม่เผยเงินเดือนที่ไม่มีสิทธิ์เห็น)
+        if (!perms.CanChangeManager) input.ManagerId = current.ManagerId;
+        if (!perms.CanChangeSalary)
+            input.Salary = (await SalaryScopeAsync()).CanSee(id) ? current.Salary : null;
 
         // รหัสผ่านเป็นทางเลือกในหน้านี้ ยกเลิก Required แล้วตรวจความยาวเองเมื่อมีการกรอก
         // (4.1) เฉพาะ Admin ตั้งรหัสผ่านให้คนอื่นได้ — ไม่งั้นคนทั่วไปจะตั้งรหัสของ Admin แล้ว login แทนได้
@@ -151,7 +161,7 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
                 return await EditViewAsync(id, input);
 
             default: // Concurrency (3.4)
-                AddConcurrencyMessages(input, result.Latest!, result.LatestNames!);
+                AddConcurrencyMessages(input, result.Latest!, result.LatestNames!, perms);
                 // ให้ฟอร์มถือ RowVersion ล่าสุด: ถ้าผู้ใช้ดูแล้วยังยืนยันกดบันทึกอีกครั้ง จะเขียนทับได้
                 input.RowVersion = result.Latest!.RowVersion;
                 ModelState.Remove(nameof(Contact.RowVersion));
@@ -219,12 +229,29 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
     private EditPermissions SetEditPermissions(int id)
     {
         var isAdmin = User.IsAdmin();
-        var perms = new EditPermissions(CanChangePassword: isAdmin, CanSetAdmin: isAdmin);
+        var perms = new EditPermissions(
+            CanChangePassword: isAdmin, CanSetAdmin: isAdmin, CanChangeSalary: isAdmin, CanChangeManager: isAdmin);
         ViewData["ShowPassword"] = perms.CanChangePassword;
         ViewData["PasswordOptional"] = true;
         ViewData["CanSetAdmin"] = perms.CanSetAdmin;
+        ViewData["CanEditSalary"] = perms.CanChangeSalary;
+        ViewData["CanEditManager"] = perms.CanChangeManager;
         return perms;
     }
+
+    // หน้าเพิ่มพนักงาน: ทุกคนเลือกหัวหน้าได้ (คนใหม่ยังไม่มีเงินเดือน จึงไม่ทำให้เห็นเงินเดือนใคร)
+    private void SetCreatePermissions()
+    {
+        ViewData["ShowPassword"] = true;
+        ViewData["CanSetAdmin"] = User.IsAdmin();
+        ViewData["CanEditSalary"] = User.IsAdmin();
+        ViewData["CanEditManager"] = true;
+    }
+
+    // (4.2) เงินเดือนที่ผู้ใช้คนนี้เห็นได้ (Admin = ทุกคน, คนทั่วไป = ตัวเอง + ลูกน้องทั้งสาย)
+    private SalaryScope? _salaryScope;
+    private async Task<SalaryScope> SalaryScopeAsync() =>
+        _salaryScope ??= await contacts.GetSalaryScopeAsync(User.UserId(), User.IsAdmin());
 
     private void AddErrors(IEnumerable<FieldError> errors)
     {
@@ -234,13 +261,12 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
     private async Task<IActionResult> EditViewAsync(int id, Contact input)
     {
         input.Password = string.Empty;
-        SetEditPermissions(id);
         await LoadLookupsAsync(id, input.TeamId);
         return View(nameof(Edit), input);
     }
 
     // (3.4) แจ้งเตือนรวม + ใต้แต่ละช่องที่ค่าในระบบตอนนี้ต่างจากที่ผู้ใช้กรอก
-    private void AddConcurrencyMessages(Contact input, Contact latest, ReferenceNames names)
+    private void AddConcurrencyMessages(Contact input, Contact latest, ReferenceNames names, EditPermissions perms)
     {
         ModelState.AddModelError(string.Empty, t["err.concurrency"]);
 
@@ -254,11 +280,13 @@ public class ContactsController(ContactService contacts, IStaticText t) : Contro
         Diff(nameof(Contact.LastName), input.LastName, latest.LastName);
         Diff(nameof(Contact.Phone), input.Phone, latest.Phone);
         Diff(nameof(Contact.Email), input.Email, latest.Email);
-        Diff(nameof(Contact.Salary), input.Salary, latest.Salary, latest.Salary?.ToString("N2"));
+        if (perms.CanChangeSalary) // (4.2) ไม่บอกเงินเดือนล่าสุดกับคนที่ไม่มีสิทธิ์
+            Diff(nameof(Contact.Salary), input.Salary, latest.Salary, latest.Salary?.ToString("N2"));
         Diff(nameof(Contact.TeamId), input.TeamId, latest.TeamId, names.Team);
         Diff(nameof(Contact.RoleId), input.RoleId, latest.RoleId, names.Role);
         Diff(nameof(Contact.SubRoleId), input.SubRoleId, latest.SubRoleId, names.SubRole);
-        Diff(nameof(Contact.ManagerId), input.ManagerId, latest.ManagerId, names.Manager);
+        if (perms.CanChangeManager)
+            Diff(nameof(Contact.ManagerId), input.ManagerId, latest.ManagerId, names.Manager);
     }
 
     // dropdown ของฟอร์มเพิ่ม/แก้ไข

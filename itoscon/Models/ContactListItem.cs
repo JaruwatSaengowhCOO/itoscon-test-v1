@@ -13,7 +13,8 @@ public record ContactListItem(
     string? RoleName,
     string? ManagerName,
     string? SubRoleName,
-    decimal? Salary)
+    decimal? Salary,
+    bool CanSeeSalary = true) // (4.2) false = มีเงินเดือนแต่ไม่มีสิทธิ์เห็น (Salary เป็น null)
 {
     public string FullName => $"{FirstName} {LastName}";
 

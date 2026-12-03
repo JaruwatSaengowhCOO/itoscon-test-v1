@@ -19,8 +19,12 @@
         <div class="card border-0 shadow-sm">
             <div class="card-body">
                 <h2 class="h6 mb-2">@T["reports.links.title"]</h2>
-                <a class="btn btn-sm btn-outline-primary me-1" asp-controller="Reports" asp-action="Salary">@T["reports.links.salary"]</a>
-                <a class="btn btn-sm btn-outline-primary me-1" asp-controller="Reports" asp-action="TopEarners">@T["reports.links.top"]</a>
+                @* (4.2) รายงานเงินเดือนรวมของทุกคน: เฉพาะ Admin *@
+                @if (User.IsAdmin())
+                {
+                    <a class="btn btn-sm btn-outline-primary me-1" asp-controller="Reports" asp-action="Salary">@T["reports.links.salary"]</a>
+                    <a class="btn btn-sm btn-outline-primary me-1" asp-controller="Reports" asp-action="TopEarners">@T["reports.links.top"]</a>
+                }
                 <a class="btn btn-sm btn-outline-primary me-1" asp-controller="Reports" asp-action="RoleStats">@T["reports.links.roles"]</a>
                 <a class="btn btn-sm btn-outline-primary" asp-controller="OrgChart" asp-action="Index">@T["reports.links.org"]</a>
             </div>

@@ -8,6 +8,9 @@
     var selDep = ViewData["SelDepartmentId"] as int?;
     var showPassword = ViewData["ShowPassword"] as bool? == true;
     var passwordOptional = ViewData["PasswordOptional"] as bool? == true;
+    // (4.2) ช่องที่แก้ได้เฉพาะ Admin — server ใช้ค่าเดิมเสมอถ้าไม่มีสิทธิ์ ส่วนนี้แค่ไม่ให้ผู้ใช้งง
+    var canEditSalary = ViewData["CanEditSalary"] as bool? == true;
+    var canEditManager = ViewData["CanEditManager"] as bool? ?? true;
 }
 
 <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
@@ -106,15 +109,28 @@
 
     <div class="col-md-6">
         <label class="form-label" for="ManagerId">@T["field.manager"]</label>
-        <select asp-for="ManagerId" class="form-select" asp-items="@((SelectList)ViewData["Managers"]!)">
+        <select asp-for="ManagerId" class="form-select" asp-items="@((SelectList)ViewData["Managers"]!)" disabled="@(!canEditManager)">
             <option value="">@T["option.noManager"]</option>
         </select>
+        @if (!canEditManager)
+        {
+            <div class="form-text">@T["field.adminOnlyHint"]</div>
+        }
         <span asp-validation-for="ManagerId" class="text-danger small"></span>
     </div>
 
     <div class="col-md-6">
         <label class="form-label" for="Salary">@T["field.salary"]</label>
-        <input asp-for="Salary" class="form-control" type="number" step="0.01" min="0" placeholder="0.00" />
+        @if (canEditSalary)
+        {
+            <input asp-for="Salary" class="form-control" type="number" step="0.01" min="0" placeholder="0.00" />
+        }
+        else
+        {
+            @* ไม่มี input ชื่อ Salary ในฟอร์ม: แสดงเฉพาะค่าที่มีสิทธิ์เห็น (controller ส่ง null มาถ้าไม่มีสิทธิ์) *@
+            <input id="Salary" class="form-control" value="@(Model.Salary?.ToString("N2") ?? "-")" disabled />
+            <div class="form-text">@T["field.adminOnlyHint"]</div>
+        }
         <span asp-validation-for="Salary" class="text-danger small"></span>
     </div>
 

@@ -145,7 +145,16 @@
                                 }
                             }
                         </td>
-                        <td class="text-end">@(c.Salary.HasValue ? c.Salary.Value.ToString("N2") : "-")</td>
+                        <td class="text-end">
+                            @if (!c.CanSeeSalary)
+                            {
+                                <span class="text-muted" title="@T["salary.hiddenHint"]">@T["salary.hidden"]</span>
+                            }
+                            else
+                            {
+                                @(c.Salary.HasValue ? c.Salary.Value.ToString("N2") : "-")
+                            }
+                        </td>
                         <td class="text-end text-nowrap">
                             <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">@T["btn.details"]</a>
                             <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-warning">@T["btn.edit"]</a>

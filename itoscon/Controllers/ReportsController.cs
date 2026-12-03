@@ -1,5 +1,6 @@
 ﻿using itoscon.Data;
 using itoscon.Models;
+using itoscon.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,8 @@ namespace itoscon.Controllers;
 [Authorize]
 public class ReportsController(AppDbContext db) : Controller
 {
-    // GET: /Reports/Salary  (2.2)
+    // GET: /Reports/Salary  (2.2) — (4.2) เงินเดือนรวม/เฉลี่ยของทุกคน: เฉพาะ Admin
+    [Authorize(Policy = Policies.Admin)]
     // คนที่ยังไม่มีทีมจัดเป็นกลุ่มแยก (Division/Department = null) แทนการตัดทิ้ง
     public async Task<IActionResult> Salary()
     {
@@ -37,6 +39,7 @@ public class ReportsController(AppDbContext db) : Controller
     // GET: /Reports/TopEarners  (2.3)
     // ใช้ SQL ดิบ 1 query: ROW_NUMBER() OVER (PARTITION BY ฝ่าย ORDER BY เงินเดือน DESC) แล้วกรอง <= 5
     // (EF Core ไม่มี LINQ สำหรับ window function จึงใช้ Database.SqlQuery แบบมีพารามิเตอร์ที่ไม่ต้องใส่)
+    [Authorize(Policy = Policies.Admin)] // (4.2) รายชื่อคนเงินเดือนสูงสุดพร้อมยอดเงิน: เฉพาะ Admin
     public async Task<IActionResult> TopEarners()
     {
         var rows = await db.Database.SqlQuery<TopEarnerSqlRow>($"""

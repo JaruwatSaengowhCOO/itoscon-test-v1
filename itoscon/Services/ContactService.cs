@@ -45,7 +45,7 @@ public record FilterLookups(List<IdName> Divisions, List<IdName> Departments, Li
 public enum SaveStatus { Ok, NotFound, EmailTaken, Concurrency, Deleted, LastAdmin }
 
 // (4.1/4.2) สิ่งที่ผู้แก้มีสิทธิ์เปลี่ยนในหน้าแก้ไข — ช่องที่ไม่มีสิทธิ์จะคงค่าเดิมใน DB ไม่ว่าฟอร์มส่งอะไรมา
-public record EditPermissions(bool CanChangePassword, bool CanSetAdmin);
+public record EditPermissions(bool CanChangePassword, bool CanSetAdmin, bool CanChangeSalary, bool CanChangeManager);
 
 // ผลการแก้ไข: กรณี Concurrency จะมีค่าล่าสุดใน DB (Latest) และชื่อของ Id ต่าง ๆ ไว้แสดง
 public record UpdateResult(SaveStatus Status, Contact? Latest = null, ReferenceNames? LatestNames = null);
@@ -65,16 +65,45 @@ public class ContactService(AppDbContext db)
 
     // ================= รายชื่อ / ค้นหา =================
 
-    public async Task<ContactPage> GetPageAsync(ContactFilter filter, int page, int pageSize)
+    // ================= (4.2) ขอบเขตการเห็นเงินเดือน =================
+
+    // คนทั่วไป: ตัวเอง + ลูกน้องทั้งสาย ดึงด้วย recursive CTE ใน query เดียว
+    public async Task<SalaryScope> GetSalaryScopeAsync(int? userId, bool isAdmin)
     {
-        var query = await FilterAsync(filter);
+        if (isAdmin) return SalaryScope.Everyone;
+        if (userId is not int me) return SalaryScope.Nobody;
+
+        // จำกัดความลึกที่ 99 ชั้น (ต่ำกว่า MAXRECURSION ค่าเริ่มต้น 100 ของ SQL Server)
+        // และกันข้อมูลที่วนกันเองไม่ให้ query ค้าง
+        var ids = await db.Database.SqlQuery<int>($"""
+            WITH tree AS (
+                SELECT c.Id, 0 AS Depth
+                FROM Contacts AS c
+                WHERE c.Id = {me} AND c.IsDeleted = 0
+                UNION ALL
+                SELECT c.Id, tree.Depth + 1
+                FROM Contacts AS c
+                INNER JOIN tree ON c.ManagerId = tree.Id
+                WHERE c.IsDeleted = 0 AND tree.Depth < 99
+            )
+            SELECT DISTINCT Id AS Value FROM tree
+            """).ToListAsync();
+
+        return new SalaryScope(false, ids);
+    }
+
+    // ================= รายชื่อ / ค้นหา =================
+
+    public async Task<ContactPage> GetPageAsync(ContactFilter filter, int page, int pageSize, SalaryScope scope)
+    {
+        var query = await FilterAsync(filter, scope);
 
         // จำนวนทั้งหมดก่อนแบ่งหน้า (COUNT ฝั่ง SQL)
         var total = await query.CountAsync();
         var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
         page = Math.Clamp(page, 1, totalPages);
 
-        var items = await Project(Order(query, filter))
+        var items = await Project(Order(query, filter, scope), scope)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync();
@@ -83,9 +112,11 @@ public class ContactService(AppDbContext db)
     }
 
     // ตัวกรองทุกตัวเป็น Where ที่ EF แปลเป็น SQL (ไม่ดึงข้อมูลมาคัดกรองใน C#)
-    private async Task<IQueryable<Contact>> FilterAsync(ContactFilter f)
+    private async Task<IQueryable<Contact>> FilterAsync(ContactFilter f, SalaryScope scope)
     {
         var query = db.Contacts.AsNoTracking().AsQueryable();
+        var all = scope.All;
+        var visible = scope.VisibleIds;
 
         // ค้นหาหลายคำ: แต่ละคำต้องตรงกับอย่างน้อยหนึ่งช่อง
         if (!string.IsNullOrWhiteSpace(f.Search))
@@ -104,8 +135,9 @@ public class ContactService(AppDbContext db)
                 var salaryHits = new List<decimal?>();
                 if (isNumeric)
                 {
+                    // (4.2) ค้นด้วยตัวเลขได้เฉพาะเงินเดือนที่มีสิทธิ์เห็น (ไม่งั้นเดาเงินเดือนคนอื่นจากผลค้นหาได้)
                     salaryPool ??= await db.Contacts.AsNoTracking()
-                        .Where(c => c.Salary != null)
+                        .Where(c => c.Salary != null && (all || EF.Parameter(visible).Contains(c.Id)))
                         .Select(c => c.Salary)
                         .Distinct()
                         .ToListAsync();
@@ -128,7 +160,7 @@ public class ContactService(AppDbContext db)
                         c.Team.Department.Division.Name.Contains(term))) ||
                     (c.Role != null && c.Role.Name.Contains(term)) ||
                     (c.SubRole != null && c.SubRole.Name.Contains(term)) ||
-                    (hasSalaryHit && salaryHits.Contains(c.Salary)));
+                    (hasSalaryHit && (all || EF.Parameter(visible).Contains(c.Id)) && salaryHits.Contains(c.Salary)));
             }
         }
 
@@ -145,8 +177,10 @@ public class ContactService(AppDbContext db)
     }
 
     // เรียงตามคอลัมน์และทิศทาง, ตัวสุดท้ายใช้ Id กันผลสลับกันเมื่อค่าเท่ากัน
-    private static IQueryable<Contact> Order(IQueryable<Contact> query, ContactFilter f)
+    private static IQueryable<Contact> Order(IQueryable<Contact> query, ContactFilter f, SalaryScope scope)
     {
+        var all = scope.All;
+        var visible = scope.VisibleIds;
         IOrderedQueryable<Contact> ordered = f.Sort switch
         {
             "lastName" => f.Desc
@@ -155,9 +189,11 @@ public class ContactService(AppDbContext db)
             "team" => f.Desc
                 ? query.OrderByDescending(c => c.Team!.Name)
                 : query.OrderBy(c => c.Team!.Name),
+            // (4.2) เรียงด้วยเงินเดือนที่ผ่านการซ่อนแล้ว: คนที่ไม่มีสิทธิ์เห็นจะถูกนับเป็นค่าว่าง
+            // ไม่งั้นลำดับแถวจะบอกได้ว่าใครเงินเดือนมากกว่าใคร
             "salary" => f.Desc
-                ? query.OrderByDescending(c => c.Salary)
-                : query.OrderBy(c => c.Salary),
+                ? query.OrderByDescending(c => all || EF.Parameter(visible).Contains(c.Id) ? c.Salary : null)
+                : query.OrderBy(c => all || EF.Parameter(visible).Contains(c.Id) ? c.Salary : null),
             _ => f.Desc
                 ? query.OrderByDescending(c => c.FirstName).ThenByDescending(c => c.LastName)
                 : query.OrderBy(c => c.FirstName).ThenBy(c => c.LastName)
@@ -165,9 +201,14 @@ public class ContactService(AppDbContext db)
         return ordered.ThenBy(c => c.Id);
     }
 
-    // Select เฉพาะคอลัมน์ที่แสดง (ไม่มี Password)
-    private static IQueryable<ContactListItem> Project(IQueryable<Contact> query) =>
-        query.Select(c => new ContactListItem(
+    // Select เฉพาะคอลัมน์ที่แสดง (ไม่มี Password) และเงินเดือนเฉพาะที่มีสิทธิ์เห็น (4.2)
+    // EF.Parameter: ส่งรายการ Id เป็นพารามิเตอร์ JSON ตัวเดียว (OPENJSON) แทนพารามิเตอร์ทีละตัว
+    // หัวหน้าที่มีลูกน้องหลายพันคนจะไม่ชนเพดาน 2,100 พารามิเตอร์ของ SQL Server
+    private static IQueryable<ContactListItem> Project(IQueryable<Contact> query, SalaryScope scope)
+    {
+        var all = scope.All;
+        var visible = scope.VisibleIds;
+        return query.Select(c => new ContactListItem(
             c.Id,
             c.FirstName,
             c.LastName,
@@ -179,13 +220,16 @@ public class ContactService(AppDbContext db)
             c.Role == null ? null : c.Role.Name,
             c.Manager == null ? null : c.Manager.FirstName + " " + c.Manager.LastName,
             c.SubRole == null ? null : c.SubRole.Name,
-            c.Salary));
+            all || EF.Parameter(visible).Contains(c.Id) ? c.Salary : null,
+            all || EF.Parameter(visible).Contains(c.Id)));
+    }
 
     // ================= รายละเอียด =================
 
     // ใช้ Select projection (ไม่มี Include) ดึงเฉพาะคอลัมน์ที่แสดง; 3 query ต่อหน้า ไม่ขึ้นกับจำนวนลูกน้อง
-    public async Task<ContactDetailsViewModel?> GetDetailsAsync(int id)
+    public async Task<ContactDetailsViewModel?> GetDetailsAsync(int id, SalaryScope scope)
     {
+        var canSee = scope.CanSee(id); // ตัดสินก่อน query: ถ้าไม่มีสิทธิ์ SQL จะไม่ดึงเงินเดือนมาเลย
         var contact = await db.Contacts.AsNoTracking()
             .Where(c => c.Id == id)
             .Select(c => new ContactDetailsItem(
@@ -194,7 +238,7 @@ public class ContactService(AppDbContext db)
                 c.LastName,
                 c.Phone,
                 c.Email,
-                c.Salary,
+                canSee ? c.Salary : null,
                 c.Team == null ? null : c.Team.Department.Division.Name,
                 c.Team == null ? null : c.Team.Department.Name,
                 c.Team == null ? null : c.Team.Name,
@@ -203,7 +247,8 @@ public class ContactService(AppDbContext db)
                 c.ManagerId,
                 c.Manager == null ? null : c.Manager.FirstName + " " + c.Manager.LastName,
                 c.CreatedAt,
-                c.UpdatedAt))
+                c.UpdatedAt,
+                canSee))
             .FirstOrDefaultAsync();
         if (contact is null) return null;
 
@@ -215,7 +260,8 @@ public class ContactService(AppDbContext db)
             .ToListAsync();
 
         // (3.6) ประวัติเงินเดือน ใหม่สุดก่อน (ใช้ index ContactId + CreatedAt)
-        var salaryHistory = await db.SalaryHistories.AsNoTracking()
+        // (4.2) ไม่มีสิทธิ์เห็นเงินเดือน = ไม่ query ประวัติเลย
+        var salaryHistory = !canSee ? [] : await db.SalaryHistories.AsNoTracking()
             .Where(h => h.ContactId == id)
             .OrderByDescending(h => h.CreatedAt).ThenByDescending(h => h.Id)
             .Take(50)
@@ -275,10 +321,9 @@ public class ContactService(AppDbContext db)
                 SELECT c.Id, c.ManagerId, chain.Depth + 1
                 FROM Contacts AS c
                 INNER JOIN chain ON c.Id = chain.ManagerId
-                WHERE chain.Depth < {ManagerChain.MaxDepth} AND c.IsDeleted = 0
+                WHERE chain.Depth < 99 AND c.IsDeleted = 0  -- ต่ำกว่า MAXRECURSION ค่าเริ่มต้น (100)
             )
             SELECT Id, ManagerId FROM chain
-            OPTION (MAXRECURSION 1000)
             """).ToListAsync();
 
         var managerOf = chain.GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.First().ManagerId);
@@ -326,8 +371,10 @@ public class ContactService(AppDbContext db)
         contact.TeamId = input.TeamId;
         contact.SubRoleId = input.SubRoleId;
         contact.RoleId = input.RoleId;
-        contact.ManagerId = input.ManagerId;
-        contact.Salary = input.Salary;
+        // (4.2) เงินเดือนและหัวหน้าแก้ได้เฉพาะ Admin
+        // หัวหน้าด้วย เพราะถ้าคนทั่วไปตั้งตัวเองเป็นหัวหน้าของใครก็ได้ จะเห็นเงินเดือนคนนั้นทันที
+        if (perms.CanChangeManager) contact.ManagerId = input.ManagerId;
+        if (perms.CanChangeSalary) contact.Salary = input.Salary;
         if (perms.CanChangePassword && !string.IsNullOrEmpty(input.Password))
             contact.Password = _hasher.HashPassword(contact, input.Password);
 

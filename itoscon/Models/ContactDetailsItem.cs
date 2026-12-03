@@ -16,7 +16,8 @@ public record ContactDetailsItem(
     int? ManagerId,
     string? ManagerName,
     DateTime CreatedAt,
-    DateTime UpdatedAt)
+    DateTime UpdatedAt,
+    bool CanSeeSalary = true) // (4.2)
 {
     public string FullName => $"{FirstName} {LastName}";
 

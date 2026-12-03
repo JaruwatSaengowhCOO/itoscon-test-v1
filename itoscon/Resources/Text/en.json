@@ -295,5 +295,9 @@
   "err.lastAdmin": "There must be at least one administrator. Make someone else an administrator first.",
   "accessDenied.title": "Access denied",
   "accessDenied.text": "This page or action is for administrators only. Contact an administrator if you need access.",
-  "accessDenied.back": "Back to employees"
+  "accessDenied.back": "Back to employees",
+
+  "salary.hidden": "••••",
+  "salary.hiddenHint": "Hidden — you can only see your own and your subordinates' salaries",
+  "field.adminOnlyHint": "Only administrators can change this"
 }
