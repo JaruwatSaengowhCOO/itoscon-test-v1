@@ -111,6 +111,10 @@ public class ContactService(AppDbContext db)
         return new ContactPage(items, total, page, pageSize);
     }
 
+    // (4.9) แถวเดียวในรูปแบบเดียวกับหน้ารายชื่อ (ใช้กับ GET /api/contacts/{id})
+    public Task<ContactListItem?> GetListItemAsync(int id, SalaryScope scope) =>
+        Project(db.Contacts.AsNoTracking().Where(c => c.Id == id), scope).FirstOrDefaultAsync();
+
     // (4.7) ทุกแถวตามตัวกรอง/การเรียงปัจจุบัน (ไม่แบ่งหน้า) สำหรับส่งออก CSV
     // จำกัดจำนวนกันไฟล์ใหญ่เกินจนเซิร์ฟเวอร์หน่วยความจำไม่พอ
     public const int MaxExportRows = 50_000;

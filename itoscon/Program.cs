@@ -35,6 +35,21 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         // (3.3) เตะคนที่ถูกลบออกจากระบบ แม้ cookie ยังไม่หมดอายุ
         options.Events.OnValidatePrincipal = ActiveUserCheck.ValidateAsync;
 
+        // (4.9) /api/* ตอบเป็นรหัสสถานะ ไม่ redirect ไปหน้า HTML (โปรแกรมที่เรียก API อ่านหน้า Login ไม่ได้)
+        options.Events.OnRedirectToLogin = context =>
+        {
+            if (IsApi(context.Request)) context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            else context.Response.Redirect(context.RedirectUri);
+            return Task.CompletedTask;
+        };
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            if (IsApi(context.Request)) context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            else context.Response.Redirect(context.RedirectUri);
+            return Task.CompletedTask;
+        };
+        static bool IsApi(HttpRequest request) => request.Path.StartsWithSegments("/api");
+
         options.Cookie.HttpOnly = true;      // JavaScript เข้าถึง cookie ไม่ได้
         options.Cookie.SameSite = SameSiteMode.Lax;
         // Production ต้องใช้ HTTPS เท่านั้น; Development ใช้ตามโปรโตคอลที่เปิด (http/https)
@@ -81,6 +96,9 @@ builder.Services.AddScoped<ContactService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<ContactImportService>(); // (4.8)
+// (4.9) เอกสาร OpenAPI ของ /api/* (สร้างจาก attribute ใน ContactsApiController) → GET /openapi/v1.json
+builder.Services.AddOpenApi();
+
 var app = builder.Build();
 Loc.Current = app.Services.GetRequiredService<IStaticText>();
 
@@ -134,6 +152,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+app.MapOpenApi();          // (4.9) /openapi/v1.json
+app.MapControllers();      // (4.9) controller ที่ใช้ attribute route เช่น /api/contacts (ใช้แหล่ง endpoint ร่วมกับ MapControllerRoute ไม่เกิดซ้ำ)
 
 // หน้าแรกของระบบคือหน้า Login
 app.MapControllerRoute(
