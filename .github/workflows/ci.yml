@@ -1,0 +1,56 @@
+# (4.10) build + test ทุก PR และทุกครั้งที่ push เข้า main
+# integration test ใช้ Testcontainers เปิด SQL Server จริงใน Docker (runner ubuntu-latest มี Docker ให้แล้ว)
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# PR เดียวกัน push ซ้ำ → ยกเลิกรอบเก่าที่ยังรันไม่เสร็จ
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build & test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore itoscon.slnx
+
+      - name: Build
+        run: dotnet build itoscon.slnx --no-restore -c Release
+
+      - name: Test (unit + integration)
+        run: >
+          dotnet test itoscon.slnx --no-build -c Release
+          --logger "trx;LogFileName=test-results.trx"
+          --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults
+
+  docker-image:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -f itoscon/Dockerfile -t itoscon:ci .

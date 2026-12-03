@@ -96,6 +96,9 @@ builder.Services.AddScoped<ContactService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<ContactImportService>(); // (4.8)
+// (4.10) health check: GET /health ตรวจการเชื่อมต่อฐานข้อมูล (ใช้กับ Docker / load balancer / monitoring)
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
+
 // (4.9) เอกสาร OpenAPI ของ /api/* (สร้างจาก attribute ใน ContactsApiController) → GET /openapi/v1.json
 builder.Services.AddOpenApi();
 
@@ -153,6 +156,7 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 app.MapOpenApi();          // (4.9) /openapi/v1.json
+app.MapHealthChecks("/health", HealthResponse.Options).AllowAnonymous(); // (4.10) ไม่ต้อง login
 app.MapControllers();      // (4.9) controller ที่ใช้ attribute route เช่น /api/contacts (ใช้แหล่ง endpoint ร่วมกับ MapControllerRoute ไม่เกิดซ้ำ)
 
 // หน้าแรกของระบบคือหน้า Login
