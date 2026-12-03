@@ -1,0 +1,29 @@
+﻿namespace itoscon.Models;
+
+// ข้อมูลหน้ารายละเอียด (Select เฉพาะคอลัมน์ที่แสดง ไม่ดึง Password)
+public record ContactDetailsItem(
+    int Id,
+    string FirstName,
+    string LastName,
+    string Phone,
+    string Email,
+    decimal? Salary,
+    string? DivisionName,
+    string? DepartmentName,
+    string? TeamName,
+    string? RoleName,
+    string? SubRoleName,
+    int? ManagerId,
+    string? ManagerName)
+{
+    public string FullName => $"{FirstName} {LastName}";
+
+    public string? TeamPath => TeamName is null
+        ? null
+        : string.Join(" / ", new[] { DivisionName, DepartmentName, TeamName }.Where(x => !string.IsNullOrEmpty(x)));
+}
+
+// ลูกน้องที่รายงานตรงถึงหัวหน้าคนนี้
+public record SubordinateItem(int Id, string FullName, string? RoleName);
+
+public record ContactDetailsViewModel(ContactDetailsItem Contact, List<SubordinateItem> Subordinates);

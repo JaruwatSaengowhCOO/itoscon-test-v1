@@ -1,0 +1,77 @@
+﻿@model itoscon.Models.DashboardViewModel
+@inject itoscon.Services.IStaticText T
+@{
+    ViewData["Title"] = T["reports.dashboard.title"];
+}
+
+<h1 class="h3 mb-3">@T["reports.dashboard.title"]</h1>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6 col-xl-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="small text-muted">@T["reports.dashboard.unassigned"]</div>
+                <div class="h4 mb-0">@Model.UnassignedCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="h6 mb-2">@T["reports.links.title"]</h2>
+                <a class="btn btn-sm btn-outline-primary me-1" asp-controller="Reports" asp-action="Salary">@T["reports.links.salary"]</a>
+                <a class="btn btn-sm btn-outline-primary me-1" asp-controller="Reports" asp-action="TopEarners">@T["reports.links.top"]</a>
+                <a class="btn btn-sm btn-outline-primary me-1" asp-controller="Reports" asp-action="RoleStats">@T["reports.links.roles"]</a>
+                <a class="btn btn-sm btn-outline-primary" asp-controller="OrgChart" asp-action="Index">@T["reports.links.org"]</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light"><tr><th>@T["field.division"]</th><th class="text-end">@T["reports.dashboard.count"]</th></tr></thead>
+                    <tbody>
+                        @foreach (var d in Model.Divisions)
+                        {
+                            <tr><td>@d.Name</td><td class="text-end">@d.Count</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light"><tr><th>@T["field.division"] / @T["field.department"]</th><th class="text-end">@T["reports.dashboard.count"]</th></tr></thead>
+                    <tbody>
+                        @foreach (var d in Model.Departments)
+                        {
+                            <tr><td>@d.DivisionName / @d.Name</td><td class="text-end">@d.Count</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light"><tr><th>@T["field.team"]</th><th class="text-end">@T["reports.dashboard.count"]</th></tr></thead>
+                    <tbody>
+                        @foreach (var tm in Model.Teams)
+                        {
+                            <tr><td>@tm.DivisionName / @tm.DepartmentName / @tm.Name</td><td class="text-end">@tm.Count</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

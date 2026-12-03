@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Identity.Client.NativeInterop;
 using System.Security.Claims;
 
 namespace itoscon.Controllers;
@@ -132,6 +131,42 @@ public class ContactsController(AppDbContext db, IStaticText t) : Controller
 
         await LoadFilterListsAsync(vm);
         return View(vm);
+    }
+
+    // GET: /Contacts/Details/5
+    // หน้านี้ใช้ Select projection (ไม่มี Include) เพื่อดึงเฉพาะคอลัมน์ที่แสดง และไม่ดึง Password
+    public async Task<IActionResult> Details(int id)
+    {
+        var contact = await db.Contacts.AsNoTracking()
+            .Where(c => c.Id == id)
+            .Select(c => new ContactDetailsItem(
+                c.Id,
+                c.FirstName,
+                c.LastName,
+                c.Phone,
+                c.Email,
+                c.Salary,
+                c.Team == null ? null : c.Team.Department.Division.Name,
+                c.Team == null ? null : c.Team.Department.Name,
+                c.Team == null ? null : c.Team.Name,
+                c.Role == null ? null : c.Role.Name,
+                c.SubRole == null ? null : c.SubRole.Name,
+                c.ManagerId,
+                c.Manager == null ? null : c.Manager.FirstName + " " + c.Manager.LastName))
+            .FirstOrDefaultAsync();
+        if (contact is null) return NotFound();
+
+        // ลูกน้องตรง: query แยก 1 ครั้ง (ไม่วนลูปนับทีละคน จึงไม่เกิด N+1)
+        var subordinates = await db.Contacts.AsNoTracking()
+            .Where(c => c.ManagerId == id)
+            .OrderBy(c => c.FirstName).ThenBy(c => c.LastName)
+            .Select(c => new SubordinateItem(
+                c.Id,
+                c.FirstName + " " + c.LastName,
+                c.Role == null ? null : c.Role.Name))
+            .ToListAsync();
+
+        return View(new ContactDetailsViewModel(contact, subordinates));
     }
 
     // GET: /Contacts/Create

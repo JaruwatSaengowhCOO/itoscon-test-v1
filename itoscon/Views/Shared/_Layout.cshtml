@@ -32,6 +32,7 @@
                         <li class="nav-item"><a class="nav-link" asp-controller="Contacts" asp-action="Index">@T["menu.contacts"]</a></li>
                         <li class="nav-item"><a class="nav-link" asp-controller="Organization" asp-action="Index">@T["menu.organization"]</a></li>
                         <li class="nav-item"><a class="nav-link" asp-controller="Roles" asp-action="Index">@T["menu.roles"]</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Dashboard" asp-action="Index">@T["menu.reports"]</a></li>
                     }
                 </ul>
 
@@ -77,7 +78,7 @@
         @RenderBody()
     </main>
 
-    <footer class="border-top bg-white text-muted small py-3">
+    <footer class="border-top bg-white text-muted small py-3 mt-auto">
         <div class="container-fluid px-4 d-flex justify-content-between flex-wrap gap-2">
             <span>&copy; @DateTime.Now.Year - @T["app.title"]</span>
         </div>

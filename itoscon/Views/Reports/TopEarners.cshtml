@@ -1,0 +1,49 @@
+﻿@model List<itoscon.Models.DivisionTopEarners>
+@inject itoscon.Services.IStaticText T
+@{
+    ViewData["Title"] = T["reports.top.title"];
+}
+
+<h1 class="h3 mb-3">@T["reports.top.title"]</h1>
+
+@foreach (var division in Model)
+{
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+            <h2 class="h6 mb-2">@division.DivisionName</h2>
+            @if (division.Rows.Count == 0)
+            {
+                <p class="text-muted mb-0">@T["reports.top.empty"]</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>@T["reports.top.rank"]</th>
+                                <th>@T["reports.top.name"]</th>
+                                <th>@T["field.department"]</th>
+                                <th>@T["field.team"]</th>
+                                <th class="text-end">@T["reports.top.salary"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in division.Rows)
+                            {
+                                <tr>
+                                    <td>@r.Rank</td>
+                                    <td>@r.FullName</td>
+                                    <td>@r.DepartmentName</td>
+                                    <td>@r.TeamName</td>
+                                    <td class="text-end">@r.Salary.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+}
+<a asp-controller="Dashboard" asp-action="Index" class="btn btn-secondary">@T["btn.back"]</a>

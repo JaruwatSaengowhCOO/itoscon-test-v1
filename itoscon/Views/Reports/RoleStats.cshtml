@@ -1,0 +1,84 @@
+﻿@model itoscon.Models.RoleStatsViewModel
+@inject itoscon.Services.IStaticText T
+@{
+    ViewData["Title"] = T["reports.roles.title"];
+}
+
+<h1 class="h3 mb-3">@T["reports.roles.title"]</h1>
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @message
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@T["btn.close"]"></button>
+    </div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @error
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@T["btn.close"]"></button>
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>@T["field.role"]</th><th class="text-end">@T["reports.roles.usedBy"]</th><th class="text-end">@T["table.actions"]</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.Roles)
+                        {
+                            <tr>
+                                <td>@r.Name</td>
+                                <td class="text-end">@r.UsedCount</td>
+                                <td class="text-end">
+                                    @* ซ่อนปุ่มลบเมื่อยังมีคนใช้ (และ server ตรวจซ้ำอีกชั้น) *@
+                                    @if (r.UsedCount == 0)
+                                    {
+                                        <form asp-controller="Organization" asp-action="DeleteRole" asp-route-id="@r.Id" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">@T["btn.delete"]</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>@T["field.subRole"]</th><th>@T["reports.roles.linkedRole"]</th><th class="text-end">@T["reports.roles.usedBy"]</th><th class="text-end">@T["table.actions"]</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in Model.SubRoles)
+                        {
+                            <tr>
+                                <td>@s.Name</td>
+                                <td>@(s.RoleName ?? T["reports.roles.noLink"])</td>
+                                <td class="text-end">@s.UsedCount</td>
+                                <td class="text-end">
+                                    @if (s.UsedCount == 0)
+                                    {
+                                        <form asp-controller="Organization" asp-action="DeleteSubRole" asp-route-id="@s.Id" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">@T["btn.delete"]</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<a asp-controller="Dashboard" asp-action="Index" class="btn btn-secondary mt-3">@T["btn.back"]</a>
