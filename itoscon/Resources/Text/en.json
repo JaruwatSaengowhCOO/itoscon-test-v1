@@ -252,5 +252,18 @@
 
   "err.concurrency": "Another user changed this employee after you opened this page. The latest saved values are shown under each field that differs. To keep your values, click save again; otherwise click cancel to discard your changes.",
   "err.concurrencyCurrent": "Current value: {0}",
-  "err.deletedByOther": "This employee was deleted by another user. Your changes were not saved."
+  "err.deletedByOther": "This employee was deleted by another user. Your changes were not saved.",
+
+  "salaryHistory.title": "Salary history",
+  "salaryHistory.empty": "No salary changes yet",
+  "salaryHistory.changedAt": "Date",
+  "salaryHistory.old": "Old",
+  "salaryHistory.new": "New",
+  "salaryHistory.diff": "Change",
+  "salaryHistory.source": "Source",
+  "salaryHistory.changedBy": "Changed by",
+  "salaryHistory.source.Initial": "Starting value (before history tracking)",
+  "salaryHistory.source.Create": "Set when employee was added",
+  "salaryHistory.source.Edit": "Individual edit",
+  "salaryHistory.source.BulkAdjust": "Department-wide adjustment"
 }

@@ -171,7 +171,15 @@ public class ContactsController(AppDbContext db, IStaticText t) : Controller
                 c.Role == null ? null : c.Role.Name))
             .ToListAsync();
 
-        return View(new ContactDetailsViewModel(contact, subordinates));
+        // (3.6) ประวัติเงินเดือน ใหม่สุดก่อน (ใช้ index ContactId + CreatedAt)
+        var salaryHistory = await db.SalaryHistories.AsNoTracking()
+            .Where(h => h.ContactId == id)
+            .OrderByDescending(h => h.CreatedAt).ThenByDescending(h => h.Id)
+            .Take(50)
+            .Select(h => new SalaryHistoryItem(h.CreatedAt, h.OldSalary, h.NewSalary, h.Source, h.Percent, h.ChangedBy))
+            .ToListAsync();
+
+        return View(new ContactDetailsViewModel(contact, subordinates, salaryHistory));
     }
 
     // GET: /Contacts/Create

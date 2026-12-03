@@ -1,9 +1,11 @@
 using itoscon.Models;
+using itoscon.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace itoscon.Data;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+// currentUser เป็น optional: ตอนรันจากเว็บ DI ส่งมาให้ ส่วนเครื่องมือ design-time (dotnet ef) จะเป็น null
+public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? currentUser = null) : DbContext(options)
 {
     public DbSet<Contact> Contacts => Set<Contact>();
     public DbSet<Division> Divisions => Set<Division>();
@@ -11,6 +13,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<SubRole> SubRoles => Set<SubRole>();
+    public DbSet<SalaryHistory> SalaryHistories => Set<SalaryHistory>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -35,6 +38,23 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne(c => c.Manager).WithMany(c => c.Subordinates).HasForeignKey(c => c.ManagerId).OnDelete(DeleteBehavior.ClientSetNull);
             // ↑ SQL Server ไม่รองรับ ON DELETE SET NULL บน FK ที่อ้างอิงตารางตัวเอง
             //   จึงให้ EF ตั้ง ManagerId = null ฝั่งแอปแทน (ดู ContactsController.DeleteConfirmed)
+        });
+
+        // (3.6) ประวัติเงินเดือน: one-to-many จาก Contact
+        modelBuilder.Entity<SalaryHistory>(e =>
+        {
+            e.Property(h => h.OldSalary).HasPrecision(18, 2);
+            e.Property(h => h.NewSalary).HasPrecision(18, 2);
+            e.Property(h => h.Percent).HasPrecision(9, 2);
+            e.Property(h => h.Source).HasMaxLength(20);
+            e.Property(h => h.ChangedBy).HasMaxLength(201);
+            // ปกติไม่ลบพนักงานจริงแล้ว (soft delete) แต่ถ้าลบจริงก็ลบประวัติตามไปด้วย
+            e.HasOne(h => h.Contact).WithMany(c => c.SalaryHistories)
+                .HasForeignKey(h => h.ContactId).OnDelete(DeleteBehavior.Cascade);
+            // หน้า Details ดึงประวัติของคนเดียวเรียงตามเวลา
+            e.HasIndex(h => new { h.ContactId, h.CreatedAt });
+            // ซ่อนประวัติของคนที่ถูกลบให้ตรงกับ filter ของ Contact (ไม่งั้น EF เตือนเรื่อง required navigation)
+            e.HasQueryFilter(h => !h.Contact.IsDeleted);
         });
 
         // ลบฝ่าย/แผนกที่ยังมีแผนก/ทีมอยู่ไม่ได้
@@ -82,6 +102,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     {
         var now = DateTime.UtcNow;
 
+        // (3.6) ต้องเพิ่มแถวประวัติก่อนวนตั้งเวลา เพื่อให้แถวใหม่ได้ CreatedAt ด้วย
+        AddSalaryHistoryEntries();
+
         // Entries() เรียก DetectChanges ให้ก่อน จึงเห็นแถวที่ถูกแก้ค่าแล้วเป็นสถานะ Modified
         foreach (var entry in ChangeTracker.Entries<IAuditable>())
         {
@@ -95,6 +118,46 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                     entry.Entity.UpdatedAt = now;
                     entry.Property(e => e.CreatedAt).IsModified = false; // ห้ามเขียนทับเวลาสร้าง
                     break;
+            }
+        }
+    }
+
+    // ---------- (3.6) บันทึกประวัติเงินเดือนใน SaveChanges เดียวกับการแก้ Contact ----------
+    // ทั้ง UPDATE Contacts และ INSERT SalaryHistories อยู่ใน transaction เดียวที่ SaveChanges เปิดให้
+    // ถ้าอย่างใดอย่างหนึ่งล้ม จะไม่มีอะไรถูกบันทึกเลย
+    private void AddSalaryHistoryEntries()
+    {
+        var changedBy = currentUser?.Name;
+
+        // ToList() ก่อน เพราะจะ Add แถวใหม่เข้า ChangeTracker ระหว่างวน
+        foreach (var entry in ChangeTracker.Entries<Contact>().ToList())
+        {
+            if (entry.State == EntityState.Added && entry.Entity.Salary is not null)
+            {
+                // ยังไม่มี Id: ผูกผ่าน navigation แล้ว EF จะเติม ContactId หลัง INSERT Contact ให้เอง
+                SalaryHistories.Add(new SalaryHistory
+                {
+                    Contact = entry.Entity,
+                    OldSalary = null,
+                    NewSalary = entry.Entity.Salary,
+                    Source = SalaryChangeSource.Create,
+                    ChangedBy = changedBy
+                });
+            }
+            else if (entry.State == EntityState.Modified)
+            {
+                var salary = entry.Property(c => c.Salary);
+                if (salary.IsModified && salary.OriginalValue != salary.CurrentValue)
+                {
+                    SalaryHistories.Add(new SalaryHistory
+                    {
+                        ContactId = entry.Entity.Id,
+                        OldSalary = salary.OriginalValue,
+                        NewSalary = salary.CurrentValue,
+                        Source = SalaryChangeSource.Edit,
+                        ChangedBy = changedBy
+                    });
+                }
             }
         }
     }

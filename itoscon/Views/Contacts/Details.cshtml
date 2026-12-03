@@ -73,6 +73,58 @@
         </div>
     </div>
 
+    <!-- (3.6) ประวัติเงินเดือน -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="h5 mb-3">@T["salaryHistory.title"]</h2>
+                @if (Model.SalaryHistory.Count == 0)
+                {
+                    <p class="text-muted mb-0">@T["salaryHistory.empty"]</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>@T["salaryHistory.changedAt"]</th>
+                                    <th class="text-end">@T["salaryHistory.old"]</th>
+                                    <th class="text-end">@T["salaryHistory.new"]</th>
+                                    <th class="text-end">@T["salaryHistory.diff"]</th>
+                                    <th>@T["salaryHistory.source"]</th>
+                                    <th>@T["salaryHistory.changedBy"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var h in Model.SalaryHistory)
+                                {
+                                    var diff = h.OldSalary is decimal o && h.NewSalary is decimal n ? n - o : (decimal?)null;
+                                    <tr>
+                                        <td class="text-nowrap">@itoscon.Services.DisplayTime.Format(h.ChangedAt)</td>
+                                        <td class="text-end">@(h.OldSalary?.ToString("N2") ?? "-")</td>
+                                        <td class="text-end fw-semibold">@(h.NewSalary?.ToString("N2") ?? "-")</td>
+                                        <td class="text-end @(diff > 0 ? "text-success" : diff < 0 ? "text-danger" : "")">
+                                            @(diff is decimal d ? (d > 0 ? "+" : "") + d.ToString("N2") : "-")
+                                        </td>
+                                        <td>
+                                            @T["salaryHistory.source." + h.Source]
+                                            @if (h.Percent is decimal pct)
+                                            {
+                                                <span class="text-muted">(@(pct > 0 ? "+" : "")@pct.ToString("0.##")%)</span>
+                                            }
+                                        </td>
+                                        <td>@(h.ChangedBy ?? "-")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
     <!-- ลูกน้องตรง -->
     <div class="col-12">
         <div class="card border-0 shadow-sm">

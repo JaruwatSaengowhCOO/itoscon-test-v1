@@ -198,6 +198,55 @@ namespace itoscon.Migrations
                     b.ToTable("Roles");
                 });
 
+            modelBuilder.Entity("itoscon.Models.SalaryHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ChangedBy")
+                        .HasMaxLength(201)
+                        .HasColumnType("nvarchar(201)");
+
+                    b.Property<int>("ContactId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<decimal?>("NewSalary")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("OldSalary")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("Percent")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("decimal(9,2)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContactId", "CreatedAt");
+
+                    b.ToTable("SalaryHistories");
+                });
+
             modelBuilder.Entity("itoscon.Models.SubRole", b =>
                 {
                     b.Property<int>("Id")
@@ -305,6 +354,17 @@ namespace itoscon.Migrations
                     b.Navigation("Division");
                 });
 
+            modelBuilder.Entity("itoscon.Models.SalaryHistory", b =>
+                {
+                    b.HasOne("itoscon.Models.Contact", "Contact")
+                        .WithMany("SalaryHistories")
+                        .HasForeignKey("ContactId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Contact");
+                });
+
             modelBuilder.Entity("itoscon.Models.SubRole", b =>
                 {
                     b.HasOne("itoscon.Models.Role", "Role")
@@ -328,6 +388,8 @@ namespace itoscon.Migrations
 
             modelBuilder.Entity("itoscon.Models.Contact", b =>
                 {
+                    b.Navigation("SalaryHistories");
+
                     b.Navigation("Subordinates");
                 });
 

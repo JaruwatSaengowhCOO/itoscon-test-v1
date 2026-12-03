@@ -65,6 +65,9 @@ builder.Services.AddRateLimiter(options =>
 });
 
 builder.Services.AddSingleton<itoscon.Services.IStaticText, itoscon.Services.StaticText>();
+// (3.6) ให้ AppDbContext รู้ชื่อผู้ใช้ที่กำลังแก้ข้อมูล
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 var app = builder.Build();
 Loc.Current = app.Services.GetRequiredService<IStaticText>();
 

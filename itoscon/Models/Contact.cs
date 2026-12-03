@@ -55,6 +55,9 @@ public class Contact : IAuditable
     public Contact? Manager { get; set; }
     public ICollection<Contact> Subordinates { get; set; } = new List<Contact>();
 
+    // (3.6) ประวัติการเปลี่ยนเงินเดือน
+    public ICollection<SalaryHistory> SalaryHistories { get; set; } = new List<SalaryHistory>();
+
     [Display(Name = "field.salary")]
     [LRange(0, 1000000000, ErrorMessage = "err.salaryRange")]
     public decimal? Salary { get; set; }

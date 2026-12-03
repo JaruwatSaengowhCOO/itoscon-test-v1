@@ -28,7 +28,19 @@ public record ContactDetailsItem(
 // ลูกน้องที่รายงานตรงถึงหัวหน้าคนนี้
 public record SubordinateItem(int Id, string FullName, string? RoleName);
 
-public record ContactDetailsViewModel(ContactDetailsItem Contact, List<SubordinateItem> Subordinates);
+// (3.6) ประวัติเงินเดือน 1 แถว
+public record SalaryHistoryItem(
+    DateTime ChangedAt,
+    decimal? OldSalary,
+    decimal? NewSalary,
+    string Source,
+    decimal? Percent,
+    string? ChangedBy);
+
+public record ContactDetailsViewModel(
+    ContactDetailsItem Contact,
+    List<SubordinateItem> Subordinates,
+    List<SalaryHistoryItem> SalaryHistory);
 
 // (3.3) แถวในหน้ารายชื่อคนที่ถูกลบ
 public record DeletedContactItem(int Id, string FullName, string Email, string? TeamName, DateTime? DeletedAt);

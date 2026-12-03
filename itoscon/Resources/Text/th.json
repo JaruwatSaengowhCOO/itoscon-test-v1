@@ -252,5 +252,18 @@
 
   "err.concurrency": "ข้อมูลพนักงานคนนี้ถูกแก้ไขโดยผู้ใช้อื่นหลังจากที่คุณเปิดหน้านี้ ค่าล่าสุดในระบบแสดงใต้ช่องที่ต่างกัน ถ้ายืนยันจะใช้ค่าของคุณให้กดบันทึกอีกครั้ง หรือกดยกเลิกเพื่อทิ้งการแก้ไข",
   "err.concurrencyCurrent": "ค่าล่าสุดในระบบ: {0}",
-  "err.deletedByOther": "พนักงานคนนี้ถูกลบไปแล้วโดยผู้ใช้อื่น การแก้ไขไม่ได้บันทึก"
+  "err.deletedByOther": "พนักงานคนนี้ถูกลบไปแล้วโดยผู้ใช้อื่น การแก้ไขไม่ได้บันทึก",
+
+  "salaryHistory.title": "ประวัติเงินเดือน",
+  "salaryHistory.empty": "ยังไม่มีประวัติการเปลี่ยนเงินเดือน",
+  "salaryHistory.changedAt": "วันที่",
+  "salaryHistory.old": "เดิม",
+  "salaryHistory.new": "ใหม่",
+  "salaryHistory.diff": "ส่วนต่าง",
+  "salaryHistory.source": "ที่มา",
+  "salaryHistory.changedBy": "แก้โดย",
+  "salaryHistory.source.Initial": "ยอดตั้งต้น (ก่อนเริ่มเก็บประวัติ)",
+  "salaryHistory.source.Create": "ตั้งตอนเพิ่มพนักงาน",
+  "salaryHistory.source.Edit": "แก้ไขรายบุคคล",
+  "salaryHistory.source.BulkAdjust": "ปรับทั้งแผนก"
 }
