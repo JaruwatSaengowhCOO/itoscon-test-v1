@@ -265,5 +265,27 @@
   "salaryHistory.source.Initial": "ยอดตั้งต้น (ก่อนเริ่มเก็บประวัติ)",
   "salaryHistory.source.Create": "ตั้งตอนเพิ่มพนักงาน",
   "salaryHistory.source.Edit": "แก้ไขรายบุคคล",
-  "salaryHistory.source.BulkAdjust": "ปรับทั้งแผนก"
+  "salaryHistory.source.BulkAdjust": "ปรับทั้งแผนก",
+
+  "menu.bulk": "จัดการแบบกลุ่ม",
+  "bulk.title": "จัดการพนักงานแบบกลุ่ม",
+  "bulk.peopleCount": "{0} คน",
+  "bulk.confirm": "ยืนยัน: เข้าใจว่าจะแก้ข้อมูลหลายคนพร้อมกัน",
+  "bulk.move.title": "ย้ายพนักงานทั้งทีม",
+  "bulk.move.hint": "ย้ายทุกคนในทีมต้นทางไปทีมปลายทางด้วยคำสั่งเดียว (ไม่รวมคนที่ถูกลบ)",
+  "bulk.move.from": "จากทีม",
+  "bulk.move.to": "ไปทีม",
+  "bulk.move.deleteSource": "ลบทีมต้นทางหลังย้ายเสร็จ",
+  "bulk.move.submit": "ย้ายทั้งทีม",
+  "bulk.salary.title": "ปรับเงินเดือนทั้งแผนก",
+  "bulk.salary.hint": "ปรับเงินเดือนทุกคนในแผนกตามเปอร์เซ็นต์ (ใส่ค่าลบเพื่อลด) ปัดเศษ 2 ตำแหน่ง และบันทึกประวัติเงินเดือนให้ทุกคน",
+  "bulk.salary.percent": "ปรับ (%)",
+  "bulk.salary.submit": "ปรับเงินเดือน",
+  "bulk.err.confirm": "กรุณาติ๊กยืนยันก่อน",
+  "bulk.err.sameTeam": "ทีมต้นทางและปลายทางต้องไม่ใช่ทีมเดียวกัน",
+  "bulk.err.percent": "เปอร์เซ็นต์ต้องอยู่ระหว่าง -50 ถึง 100 และไม่เป็น 0",
+  "bulk.err.overMax": "มีพนักงานบางคนที่เงินเดือนจะเกิน 1,000,000,000 หลังปรับ ยกเลิกการปรับทั้งหมด",
+  "bulk.msg.moved": "ย้ายพนักงาน {0} คน จากทีม {1} ไปทีม {2} เรียบร้อยแล้ว",
+  "bulk.msg.teamDeleted": "และลบทีม {0} แล้ว",
+  "bulk.msg.adjusted": "ปรับเงินเดือนพนักงาน {0} คนในแผนก {1} ({2}%) เรียบร้อยแล้ว"
 }

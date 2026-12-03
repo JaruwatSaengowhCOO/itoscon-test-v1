@@ -265,5 +265,27 @@
   "salaryHistory.source.Initial": "Starting value (before history tracking)",
   "salaryHistory.source.Create": "Set when employee was added",
   "salaryHistory.source.Edit": "Individual edit",
-  "salaryHistory.source.BulkAdjust": "Department-wide adjustment"
+  "salaryHistory.source.BulkAdjust": "Department-wide adjustment",
+
+  "menu.bulk": "Bulk actions",
+  "bulk.title": "Bulk employee actions",
+  "bulk.peopleCount": "{0} people",
+  "bulk.confirm": "Confirm: I understand this changes many employees at once",
+  "bulk.move.title": "Move a whole team",
+  "bulk.move.hint": "Move everyone in the source team to the target team in a single statement (deleted employees are not included).",
+  "bulk.move.from": "From team",
+  "bulk.move.to": "To team",
+  "bulk.move.deleteSource": "Delete the source team afterwards",
+  "bulk.move.submit": "Move team",
+  "bulk.salary.title": "Adjust salaries for a department",
+  "bulk.salary.hint": "Change every salary in the department by a percentage (use a negative value to reduce), rounded to 2 decimals, and record salary history for everyone.",
+  "bulk.salary.percent": "Change (%)",
+  "bulk.salary.submit": "Adjust salaries",
+  "bulk.err.confirm": "Please tick the confirmation box first.",
+  "bulk.err.sameTeam": "The source and target teams must be different.",
+  "bulk.err.percent": "The percentage must be between -50 and 100 and not 0.",
+  "bulk.err.overMax": "Some salaries would exceed 1,000,000,000 after the change. Nothing was changed.",
+  "bulk.msg.moved": "Moved {0} employees from team {1} to team {2}.",
+  "bulk.msg.teamDeleted": "Team {0} was deleted.",
+  "bulk.msg.adjusted": "Adjusted salaries for {0} employees in {1} ({2}%)."
 }
