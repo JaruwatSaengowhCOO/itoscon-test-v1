@@ -155,7 +155,9 @@ public class ContactsController(AppDbContext db, IStaticText t) : Controller
                 c.Role == null ? null : c.Role.Name,
                 c.SubRole == null ? null : c.SubRole.Name,
                 c.ManagerId,
-                c.Manager == null ? null : c.Manager.FirstName + " " + c.Manager.LastName))
+                c.Manager == null ? null : c.Manager.FirstName + " " + c.Manager.LastName,
+                c.CreatedAt,
+                c.UpdatedAt))
             .FirstOrDefaultAsync();
         if (contact is null) return NotFound();
 

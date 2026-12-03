@@ -3,7 +3,7 @@ using itoscon.Services;
 
 namespace itoscon.Models;
 
-public class Role
+public class Role : IAuditable
 {
     public int Id { get; set; }
 
@@ -13,4 +13,7 @@ public class Role
     public string Name { get; set; } = string.Empty;
 
     public ICollection<SubRole> SubRoles { get; set; } = new List<SubRole>();
+
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
 }

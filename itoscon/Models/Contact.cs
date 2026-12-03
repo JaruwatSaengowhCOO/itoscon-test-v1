@@ -3,7 +3,7 @@ using itoscon.Services;
 
 namespace itoscon.Models;
 
-public class Contact
+public class Contact : IAuditable
 {
     public int Id { get; set; }
 
@@ -58,4 +58,7 @@ public class Contact
     [Display(Name = "field.salary")]
     [LRange(0, 1000000000, ErrorMessage = "err.salaryRange")]
     public decimal? Salary { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
 }

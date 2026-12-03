@@ -28,6 +28,12 @@
 
                     <dt class="col-sm-4">@T["field.email"]</dt>
                     <dd class="col-sm-8"><a href="mailto:@c.Email">@c.Email</a></dd>
+
+                    <dt class="col-sm-4">@T["field.createdAt"]</dt>
+                    <dd class="col-sm-8">@itoscon.Services.DisplayTime.Format(c.CreatedAt)</dd>
+
+                    <dt class="col-sm-4">@T["field.updatedAt"]</dt>
+                    <dd class="col-sm-8">@itoscon.Services.DisplayTime.Format(c.UpdatedAt)</dd>
                 </dl>
             </div>
         </div>

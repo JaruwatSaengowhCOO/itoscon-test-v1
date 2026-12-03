@@ -3,7 +3,7 @@ using itoscon.Services;
 
 namespace itoscon.Models;
 
-public class SubRole
+public class SubRole : IAuditable
 {
     public int Id { get; set; }
 
@@ -16,4 +16,7 @@ public class SubRole
     [Display(Name = "field.linkedRole")]
     public int? RoleId { get; set; }
     public Role? Role { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
 }

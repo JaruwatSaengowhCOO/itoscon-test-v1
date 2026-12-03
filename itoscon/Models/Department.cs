@@ -3,7 +3,7 @@ using itoscon.Services;
 
 namespace itoscon.Models;
 
-public class Department
+public class Department : IAuditable
 {
     public int Id { get; set; }
 
@@ -17,4 +17,7 @@ public class Department
     public Division Division { get; set; } = null!;
 
     public ICollection<Team> Teams { get; set; } = new List<Team>();
+
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
 }

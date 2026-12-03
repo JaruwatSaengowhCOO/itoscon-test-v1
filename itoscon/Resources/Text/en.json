@@ -237,5 +237,7 @@
   "field.No": "No.",
 
   "org.peopleCount": "{0} people",
-  "org.usedBy": "Employees using this (can be deleted when 0)"
+  "org.usedBy": "Employees using this (can be deleted when 0)",
+  "field.createdAt": "Created",
+  "field.updatedAt": "Last updated"
 }

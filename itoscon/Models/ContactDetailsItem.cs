@@ -14,7 +14,9 @@ public record ContactDetailsItem(
     string? RoleName,
     string? SubRoleName,
     int? ManagerId,
-    string? ManagerName)
+    string? ManagerName,
+    DateTime CreatedAt,
+    DateTime UpdatedAt)
 {
     public string FullName => $"{FirstName} {LastName}";
 
