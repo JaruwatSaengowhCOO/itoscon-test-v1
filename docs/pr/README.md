@@ -26,9 +26,17 @@ branch `feature/level4` ต่อจาก `feature/3.7-no-tracking-perf` (PR ba
 | `AddContactIsAdmin` | 4.1 |
 | `AddAccountLockout` | 4.3 |
 
+## Capstone — ระบบการลา
+branch `feature/capstone-leave` ต่อจาก `feature/level4` — รายละเอียดอยู่ใน [capstone-leave.md](capstone-leave.md)
+
+| migration | ข้อ |
+|---|---|
+| `AddLeaveSystem` | C.1 (ตาราง LeaveTypes + LeaveRequests พร้อมข้อมูลตั้งต้น) |
+
 ## ตรวจย้อนกลับ migration (กติกาเสริม)
 ```bash
 dotnet ef database update                                   # ขึ้นถึงตัวล่าสุด
+dotnet ef database update AddAccountLockout --project itoscon      # ย้อน capstone (ใบลาหาย)
 dotnet ef database update AddSalaryHistory --project itoscon       # ย้อน 3.7
 dotnet ef database update AddContactRowVersion --project itoscon   # ย้อน 3.6 (ประวัติเงินเดือนหาย)
 dotnet ef database update AddSoftDelete --project itoscon          # ย้อน 3.4

@@ -58,6 +58,10 @@ dotnet test --filter "FullyQualifiedName~Unit"       # เฉพาะ unit test
 ```
 GitHub Actions (`.github/workflows/ci.yml`) รัน build + test ทุก PR
 
+### ระบบการลา (capstone)
+เมนู **การลา**: ยื่นใบลา (ลาป่วย 30 / ลากิจ 6 / พักร้อน 10 วันทำงานต่อปี), หัวหน้าตรงอนุมัติ/ปฏิเสธ, รายงานวันลาต่อแผนกต่อเดือนและใครลาวันนี้
+รายละเอียดการออกแบบอยู่ใน [docs/pr/capstone-leave.md](docs/pr/capstone-leave.md)
+
 ### ตรวจสถานะ / API
 - `GET /health` — เชื่อมต่อฐานข้อมูลได้ไหม (ไม่ต้อง login)
 - `GET /api/contacts?search=&page=1&pageSize=20` — รายชื่อแบบ JSON (ต้อง login), เอกสาร `GET /openapi/v1.json`
