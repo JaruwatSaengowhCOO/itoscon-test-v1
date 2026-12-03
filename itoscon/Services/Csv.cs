@@ -17,8 +17,12 @@ public static class Csv
     {
         if (string.IsNullOrEmpty(value)) return string.Empty;
 
-        // ใส่ ' นำหน้าเพื่อให้ Excel แสดงเป็นข้อความ (ยกเว้นตัวเลขติดลบปกติ เช่น -1500)
-        if (Array.IndexOf(FormulaPrefixes, value[0]) >= 0 && !decimal.TryParse(value, out _))
+        // ใส่ ' นำหน้าเพื่อให้ Excel แสดงเป็นข้อความ (ยกเว้นตัวเลขติดลบล้วน เช่น -1500)
+        // +66812345678 ก็ใส่ด้วย: ไม่งั้น Excel แปลงเป็นตัวเลขแล้วเครื่องหมาย + หาย
+        var isNegativeNumber = value[0] == '-' &&
+                               decimal.TryParse(value, System.Globalization.NumberStyles.Number,
+                                   System.Globalization.CultureInfo.InvariantCulture, out _);
+        if (Array.IndexOf(FormulaPrefixes, value[0]) >= 0 && !isNegativeNumber)
             value = "'" + value;
 
         var needsQuotes = value.IndexOfAny([',', '"', '\r', '\n']) >= 0 || value != value.Trim();

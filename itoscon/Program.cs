@@ -166,3 +166,6 @@ app.MapControllerRoute(
     .WithStaticAssets();
 
 app.Run();
+
+// (4.5) ให้ WebApplicationFactory<Program> ในโปรเจกต์ itoscon.Tests อ้างถึงคลาส Program ได้
+public partial class Program;
